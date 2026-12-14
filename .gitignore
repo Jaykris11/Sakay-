@@ -1,0 +1,14 @@
+# Secrets
+backend/src/main/resources/application.properties
+
+# Java / Maven / Eclipse
+backend/target/
+backend/.classpath
+backend/.project
+backend/.settings/
+
+# .NET MAUI / Visual Studio
+SakaynectApp/bin/
+SakaynectApp/obj/
+.vs/
+*.user

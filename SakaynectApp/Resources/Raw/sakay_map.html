@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #EEF2EE; overflow: hidden; }
+    .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
+    .sakay-pin {
+      display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -85%);
+      font-family: 'Segoe UI', sans-serif; cursor: pointer;
+    }
+    .sakay-pin-label {
+      font-size: 10px; font-weight: 800; color: #0F2954;
+      text-shadow: 0 1px 2px #fff, 0 -1px 2px #fff, 1px 0 2px #fff, -1px 0 2px #fff;
+      white-space: nowrap; margin-bottom: 2px;
+    }
+    .sakay-pin-circle {
+      width: 38px; height: 38px; border-radius: 9999px; background: #fff;
+      border: 2.5px solid #0F2954; box-shadow: 0 4px 10px rgba(15,41,84,0.25);
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([14.6140, 121.0350], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    let markersLayer = L.layerGroup().addTo(map);
+    let routeLayer = L.layerGroup().addTo(map);
+    let userMarker = null;
+
+    function setUserLocation(lat, lng) {
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([lat, lng], {
+        radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563EB', fillOpacity: 1
+      }).addTo(map);
+      map.setView([lat, lng], 14, { animate: true });
+    }
+
+    function zoomBy(delta) {
+      map.setZoom(map.getZoom() + delta);
+    }
+
+    function renderLiveState(payload) {
+      markersLayer.clearLayers();
+      routeLayer.clearLayers();
+
+      if (payload.lockedPolyline && payload.lockedPolyline.length > 1) {
+        L.polyline(payload.lockedPolyline, {
+          color: '#2563EB', weight: 5, dashArray: '10, 8', opacity: 0.85
+        }).addTo(routeLayer);
+      }
+
+      (payload.pins || []).forEach(p => {
+        const iconHtml = `
+          <div class="sakay-pin" onclick="window.location.href='sakay://select?kind=${p.kind}&id=${p.id}'">
+            <div class="sakay-pin-label" style="color:${p.labelColor || '#0F2954'}">${p.topText}</div>
+            <div class="sakay-pin-circle" style="border-color:${p.borderColor || '#0F2954'}">${p.emoji}</div>
+          </div>`;
+        const divIcon = L.divIcon({ className: '', html: iconHtml, iconSize: [0, 0] });
+        L.marker([p.lat, p.lng], { icon: divIcon }).addTo(markersLayer);
+      });
+    }
+  </script>
+</body>
+</html>

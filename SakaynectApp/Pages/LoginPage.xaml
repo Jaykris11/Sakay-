@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SakaynectApp.Pages.LoginPage"
+             BackgroundColor="{StaticResource SakayBg}"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <!-- Main Scrollable Responsive Container -->
+        <ScrollView VerticalScrollBarVisibility="Never">
+            <Grid Padding="20,24" VerticalOptions="Center" HorizontalOptions="Center">
+                <Border x:Name="MainCard"
+                        BackgroundColor="{StaticResource SakayCardBg}"
+                        StrokeThickness="0"
+                        MaximumWidthRequest="920"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="28" />
+                    </Border.StrokeShape>
+                    <Border.Shadow>
+                        <Shadow Brush="#22000000" Offset="0,12" Radius="28" Opacity="0.25" />
+                    </Border.Shadow>
+
+                    <!-- Adaptive Grid: 2 Columns on PC, 2 Rows on Mobile (Form top, Road bottom) -->
+                    <Grid x:Name="MainCardGrid" Padding="14" ColumnSpacing="16" RowSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="ColLeft" Width="*" />
+                            <ColumnDefinition x:Name="ColRight" Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition x:Name="RowTop" Height="Auto" />
+                            <RowDefinition x:Name="RowBottom" Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- LEFT (PC) / BOTTOM (Mobile): Mascot + City Skyline & Convoy -->
+                        <Border x:Name="MascotPanel"
+                                Grid.Column="0"
+                                Grid.Row="0"
+                                BackgroundColor="{StaticResource SakayMascotPanel}"
+                                StrokeThickness="0"
+                                Padding="20">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="22" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="10" VerticalOptions="Center" HorizontalOptions="Center">
+                                <VerticalStackLayout x:Name="PcBrandBlock" Spacing="8" HorizontalOptions="Center">
+                                    <Label HorizontalTextAlignment="Center" FontSize="34" FontAttributes="Bold" CharacterSpacing="1.2">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="Sakay" TextColor="{StaticResource SakayCoral}" />
+                                                <Span Text="!" TextColor="{StaticResource SakayTeal}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+
+                                    <Image x:Name="MascotImage"
+                                           Source="sakay_mascot.jpg"
+                                           Aspect="AspectFit"
+                                           HeightRequest="185"
+                                           MaximumWidthRequest="240"
+                                           HorizontalOptions="Center" />
+
+                                    <Label Text="Tara, Sakay na!"
+                                           FontSize="21"
+                                           FontAttributes="Bold"
+                                           CharacterSpacing="0.5"
+                                           TextColor="{StaticResource SakayTextDark}"
+                                           HorizontalTextAlignment="Center" />
+                                    <Label Text="Connecting Filipino commuters and drivers in one smart ride hub."
+                                           FontSize="12"
+                                           TextColor="{StaticResource SakayTextMuted}"
+                                           HorizontalTextAlignment="Center"
+                                           MaximumWidthRequest="270" />
+                                </VerticalStackLayout>
+
+                                <!-- 1:1 Scenic City + Road Convoy -->
+                                <Border StrokeThickness="0"
+                                        HeightRequest="96"
+                                        WidthRequest="300"
+                                        HorizontalOptions="Center">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="16" />
+                                    </Border.StrokeShape>
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#DBEAFE" Offset="0.0" />
+                                            <GradientStop Color="#FEF3C7" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+
+                                    <Grid x:Name="RoadTrack" Clip="True">
+                                        <!-- Drifting Clouds -->
+                                        <BoxView x:Name="RoadCloud1" Color="White" Opacity="0.85" WidthRequest="40" HeightRequest="12" CornerRadius="6" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,8,0,0" />
+                                        <BoxView x:Name="RoadCloud2" Color="White" Opacity="0.72" WidthRequest="52" HeightRequest="14" CornerRadius="7" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,20,0,0" />
+
+                                        <!-- City Skyline SVG -->
+                                        <Image Source="sakay_city.png" Aspect="AspectFill" HeightRequest="58" VerticalOptions="End" Margin="0,0,0,14" />
+
+                                        <!-- Asphalt Road -->
+                                        <BoxView Color="#374151" HeightRequest="16" VerticalOptions="End" />
+                                        <BoxView Color="#FDE68A" HeightRequest="2" VerticalOptions="End" Margin="10,0,10,7" />
+
+                                        <!-- 3-Vehicle Convoy -->
+                                        <HorizontalStackLayout x:Name="MainConvoy"
+                                                               Spacing="12"
+                                                               HorizontalOptions="Start"
+                                                               VerticalOptions="End"
+                                                               Margin="0,0,0,9">
+                                            <Image x:Name="ConvoyBus" Source="sakay_bus.png" HeightRequest="34" WidthRequest="80" Aspect="AspectFit" />
+                                            <Image x:Name="ConvoyJeepney" Source="sakay_jeepney.png" HeightRequest="32" WidthRequest="66" Aspect="AspectFit" />
+                                            <Image x:Name="ConvoyTricycle" Source="sakay_tricycle.png" HeightRequest="28" WidthRequest="44" Aspect="AspectFit" />
+                                        </HorizontalStackLayout>
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- RIGHT (PC) / TOP (Mobile): Driver Form Panel -->
+                        <VerticalStackLayout x:Name="FormPanel"
+                                             Grid.Column="1"
+                                             Grid.Row="0"
+                                             Padding="20,14"
+                                             Spacing="13"
+                                             VerticalOptions="Center">
+
+                            <!-- Compact Mobile Header (Visible only on Mobile) -->
+                            <HorizontalStackLayout x:Name="MobileHeader"
+                                                   IsVisible="False"
+                                                   Spacing="12"
+                                                   HorizontalOptions="Center"
+                                                   Margin="0,0,0,4">
+                                <Image Source="sakay_mascot.jpg" HeightRequest="52" WidthRequest="52" Aspect="AspectFit" />
+                                <VerticalStackLayout VerticalOptions="Center" Spacing="0">
+                                    <Label FontSize="24" FontAttributes="Bold" CharacterSpacing="1.0">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="Sakay" TextColor="{StaticResource SakayCoral}" />
+                                                <Span Text="!" TextColor="{StaticResource SakayTeal}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Label Text="Tara, Sakay na!" FontSize="11" TextColor="{StaticResource SakayTextMuted}" />
+                                </VerticalStackLayout>
+                            </HorizontalStackLayout>
+
+                            <!-- Bus Towing "Login" Cloth Banner + Switch Role Button -->
+                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center" Clip="True">
+                                <HorizontalStackLayout x:Name="LoginBannerGroup" Spacing="0" VerticalOptions="Center">
+                                    <Border x:Name="LoginClothBanner"
+                                            BackgroundColor="#FFF5F2"
+                                            Stroke="{StaticResource SakayCoral}"
+                                            StrokeThickness="1.8"
+                                            Padding="14,6">
+                                        <Border.StrokeShape>
+                                            <RoundRectangle CornerRadius="12,3,12,12" />
+                                        </Border.StrokeShape>
+                                        <Label x:Name="FormTitleLabel"
+                                               Text="Login"
+                                               FontSize="22"
+                                               FontAttributes="Bold"
+                                               CharacterSpacing="0.6"
+                                               TextColor="{StaticResource SakayTextDark}" />
+                                    </Border>
+                                    <BoxView Color="#9CA3AF" WidthRequest="14" HeightRequest="2" VerticalOptions="Center" />
+                                    <Image x:Name="BannerTowBus" Source="sakay_tow_bus.png" HeightRequest="24" WidthRequest="44" Aspect="AspectFit" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+
+                                <Border x:Name="SwitchRoleButton"
+                                        Grid.Column="1"
+                                        BackgroundColor="#F3F4F6"
+                                        StrokeThickness="0"
+                                        Padding="12,6"
+                                        VerticalOptions="Center">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnSwitchRoleTapped" />
+                                        <PointerGestureRecognizer PointerEntered="OnControlHoverEnter" PointerExited="OnControlHoverExit" />
+                                    </Border.GestureRecognizers>
+                                    <Label Text="Switch Role" TextColor="{StaticResource SakayTextDark}" FontSize="12" FontAttributes="Bold" />
+                                </Border>
+                            </Grid>
+
+                            <Label x:Name="FormSubtitleLabel"
+                                   Text="Sign in to your Driver account"
+                                   FontSize="13"
+                                   TextColor="{StaticResource SakayTextMuted}"
+                                   Margin="0,-6,0,2" />
+
+                            <!-- Full Name (Sign Up only) -->
+                            <VerticalStackLayout x:Name="FullNameGroup" IsVisible="False" Spacing="4">
+                                <Label Text="Full Name" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Border Stroke="{StaticResource SakayBorder}" StrokeThickness="1.2" BackgroundColor="#FAFAFA" Padding="12,2">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                    <Entry x:Name="FullNameEntry" Placeholder="Juan Dela Cruz" TextColor="{StaticResource SakayTextDark}" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <!-- Vehicle Plate (Driver Sign Up only) -->
+                            <VerticalStackLayout x:Name="VehiclePlateGroup" IsVisible="False" Spacing="4">
+                                <Label Text="Vehicle / Plate No." FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Border Stroke="{StaticResource SakayBorder}" StrokeThickness="1.2" BackgroundColor="#FAFAFA" Padding="12,2">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                    <Entry x:Name="VehiclePlateEntry" Placeholder="ABC-1234" TextColor="{StaticResource SakayTextDark}" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <!-- Email -->
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Email" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Border Stroke="{StaticResource SakayBorder}" StrokeThickness="1.2" BackgroundColor="#FAFAFA" Padding="12,2">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                    <Entry x:Name="EmailEntry" Placeholder="driver@sakay.ph" Keyboard="Email" TextColor="{StaticResource SakayTextDark}" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <!-- Password -->
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Password" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Border Stroke="{StaticResource SakayBorder}" StrokeThickness="1.2" BackgroundColor="#FAFAFA" Padding="12,2">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Entry x:Name="PasswordEntry" Placeholder="••••••••" IsPassword="True" TextColor="{StaticResource SakayTextDark}" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                                        <Label x:Name="TogglePasswordLabel" Grid.Column="1" Text="Show" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextMuted}" VerticalOptions="Center" Padding="8,4">
+                                            <Label.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnTogglePasswordTapped" />
+                                            </Label.GestureRecognizers>
+                                        </Label>
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <!-- Status / Error Message -->
+                            <Border x:Name="StatusBanner" IsVisible="False" BackgroundColor="#FEE2E2" StrokeThickness="0" Padding="12,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                                <Label x:Name="StatusLabel" FontSize="12" TextColor="#B91C1C" />
+                            </Border>
+
+                            <!-- Primary Submit Button -->
+                            <Border x:Name="SubmitButton" BackgroundColor="{StaticResource SakayCoral}" StrokeThickness="0" HeightRequest="48" Margin="0,4,0,0">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#40F27059" Offset="0,6" Radius="12" Opacity="0.4" /></Border.Shadow>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnSubmitTapped" />
+                                    <PointerGestureRecognizer PointerEntered="OnControlHoverEnter" PointerExited="OnControlHoverExit" />
+                                </Border.GestureRecognizers>
+                                <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <ActivityIndicator x:Name="LoadingSpinner" IsRunning="False" IsVisible="False" Color="White" HeightRequest="18" WidthRequest="18" />
+                                    <Label x:Name="SubmitButtonLabel" Text="Log In as Driver" TextColor="White" FontSize="15" FontAttributes="Bold" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </Border>
+
+                            <!-- Toggle Login / Sign Up -->
+                            <HorizontalStackLayout HorizontalOptions="Center" Spacing="4" Margin="0,2,0,0">
+                                <Label x:Name="ModePromptLabel" Text="Don't have a driver account?" FontSize="12" TextColor="{StaticResource SakayTextMuted}" />
+                                <Label x:Name="ModeActionLabel" Text="Sign Up here" FontSize="12" FontAttributes="Bold" TextDecorations="Underline" TextColor="{StaticResource SakayCoral}">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnToggleModeTapped" />
+                                        <PointerGestureRecognizer PointerEntered="OnControlHoverEnter" PointerExited="OnControlHoverExit" />
+                                    </Label.GestureRecognizers>
+                                </Label>
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+            </Grid>
+        </ScrollView>
+
+        <!-- POPUP OVERLAY: Driver vs Commuter Choice -->
+        <Grid x:Name="RolePopupOverlay" BackgroundColor="#88111827" IsVisible="False" Opacity="0">
+            <Border x:Name="RolePopupCard" BackgroundColor="White" StrokeThickness="0" MaximumWidthRequest="460" Margin="20" Padding="24" HorizontalOptions="Center" VerticalOptions="Center" Scale="0.85">
+                <Border.StrokeShape><RoundRectangle CornerRadius="26" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#33000000" Offset="0,16" Radius="32" Opacity="0.35" /></Border.Shadow>
+
+                <VerticalStackLayout Spacing="16">
+                    <Image Source="sakay_mascot.jpg" HeightRequest="90" Aspect="AspectFit" HorizontalOptions="Center" />
+                    <Label Text="Welcome to Sakay!" FontSize="22" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" HorizontalTextAlignment="Center" />
+                    <Label Text="Choose how you're using Sakay! today" FontSize="14" TextColor="{StaticResource SakayTextMuted}" HorizontalTextAlignment="Center" Margin="0,-8,0,4" />
+
+                    <Border x:Name="CommuterChoiceCard" BackgroundColor="#F0FDFA" Stroke="{StaticResource SakayTeal}" StrokeThickness="1.8" Padding="16,14">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCommuterChosen" />
+                            <PointerGestureRecognizer PointerEntered="OnRoleCardHoverEnter" PointerExited="OnRoleCardHoverExit" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalOptions="Center">
+                            <Border BackgroundColor="{StaticResource SakayTeal}" StrokeThickness="0" HeightRequest="44" WidthRequest="44">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <Label Text="C" TextColor="White" FontSize="20" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="I'm a Commuter" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Label Text="Track vehicles live — no login needed" FontSize="12" TextColor="{StaticResource SakayTextMuted}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="→" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource SakayTeal}" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="DriverChoiceCard" BackgroundColor="#FFF5F2" Stroke="{StaticResource SakayCoral}" StrokeThickness="1.8" Padding="16,14">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnDriverChosen" />
+                            <PointerGestureRecognizer PointerEntered="OnRoleCardHoverEnter" PointerExited="OnRoleCardHoverExit" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalOptions="Center">
+                            <Border BackgroundColor="{StaticResource SakayCoral}" StrokeThickness="0" HeightRequest="44" WidthRequest="44">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <Label Text="D" TextColor="White" FontSize="20" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="I'm a Driver" FontSize="16" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Label Text="Sign in to share your route &amp; live trip" FontSize="12" TextColor="{StaticResource SakayTextMuted}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="→" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource SakayCoral}" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- LOADING PAGE OVERLAY (Pure White Background, Floating Vehicles, No Road, No Progress Bar) -->
+        <Grid x:Name="LoadingOverlay" BackgroundColor="#FFFFFF" IsVisible="True" Opacity="1">
+
+            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="10" Padding="24">
+                <!-- Invisible Clipped Stage -->
+                <Grid WidthRequest="180" HeightRequest="76" Clip="True" HorizontalOptions="Center">
+                    <Image x:Name="SplashJeepney" Source="sakay_jeepney.png" HeightRequest="54" WidthRequest="114" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" Opacity="1" />
+                    <Image x:Name="SplashBus" Source="sakay_bus.png" HeightRequest="54" WidthRequest="120" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" TranslationX="-165" />
+                    <Image x:Name="SplashTricycle" Source="sakay_tricycle.png" HeightRequest="54" WidthRequest="92" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" TranslationX="-165" />
+                </Grid>
+
+                <Label x:Name="SplashWordmark" HorizontalTextAlignment="Center" FontSize="44" FontAttributes="Bold" CharacterSpacing="1.6">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Sakay" TextColor="{StaticResource SakayCoral}" />
+                            <Span Text="!" TextColor="{StaticResource SakayTeal}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+
+                <Label Text="Tara, biyahe na" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextMuted}" HorizontalTextAlignment="Center" Opacity="0.8" />
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>

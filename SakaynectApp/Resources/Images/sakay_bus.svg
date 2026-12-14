@@ -1,0 +1,42 @@
+<svg width="118" height="52" viewBox="0 0 118 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="busBody" x1="0" y1="8" x2="0" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="busGlass" x1="0" y1="12" x2="0" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <!-- Roof AC Unit -->
+  <rect x="34" y="4.5" width="38" height="4" rx="2" fill="#F97316" stroke="#1E293B" stroke-width="1"/>
+  <!-- Main Transit Bus Body -->
+  <path d="M8 14C8 9.5 11.5 8 17 8H103C108 8 111 11.5 112 18L113 36C113 38.2 111.5 39.5 109 39.5H11C8.8 39.5 8 38 8 36V14Z" fill="url(#busBody)" stroke="#1E293B" stroke-width="1.3"/>
+  <!-- Dark Flush Glass Band -->
+  <path d="M11 12.5H106C108.5 12.5 110 14.5 110.5 19V26.5H11V12.5Z" fill="#1E293B"/>
+  <!-- Panoramic Tinted Windows -->
+  <rect x="13" y="14" width="16" height="11" rx="1.5" fill="url(#busGlass)" stroke="#475569" stroke-width="0.7"/>
+  <rect x="31" y="14" width="13" height="22" rx="1.5" fill="url(#busGlass)" stroke="#475569" stroke-width="0.8"/>
+  <rect x="46" y="14" width="18" height="11" rx="1.5" fill="url(#busGlass)" stroke="#475569" stroke-width="0.7"/>
+  <rect x="66" y="14" width="13" height="22" rx="1.5" fill="url(#busGlass)" stroke="#475569" stroke-width="0.8"/>
+  <rect x="81" y="14" width="16" height="11" rx="1.5" fill="url(#busGlass)" stroke="#475569" stroke-width="0.7"/>
+  <path d="M99 14H107.5C108.5 14 109.5 16 109.8 25H99V14Z" fill="url(#busGlass)" stroke="#475569" stroke-width="0.7"/>
+  <!-- Rear Engine Vents -->
+  <line x1="11" y1="29" x2="17" y2="29" stroke="#7C2D12" stroke-width="1.2"/>
+  <line x1="11" y1="32" x2="17" y2="32" stroke="#7C2D12" stroke-width="1.2"/>
+  <line x1="11" y1="35" x2="17" y2="35" stroke="#7C2D12" stroke-width="1.2"/>
+  <!-- Accent Stripe & Mirror -->
+  <rect x="19" y="27.5" width="92" height="2.2" fill="#FDE68A"/>
+  <path d="M111 12L115 13V18H113" stroke="#1E293B" stroke-width="1.3" fill="none"/>
+  <!-- Headlight & Taillight -->
+  <rect x="109" y="32" width="3.5" height="3" rx="1" fill="#FEF08A"/>
+  <rect x="8" y="32" width="2.5" height="3.5" rx="0.8" fill="#EF4444"/>
+  <!-- Alloy Wheels -->
+  <circle cx="24" cy="40.5" r="7.5" fill="#111827" stroke="#374151" stroke-width="1"/>
+  <circle cx="24" cy="40.5" r="4.2" fill="#E5E7EB" stroke="#6B7280" stroke-width="0.9"/>
+  <circle cx="24" cy="40.5" r="1.5" fill="#374151"/>
+  <circle cx="94" cy="40.5" r="7.5" fill="#111827" stroke="#374151" stroke-width="1"/>
+  <circle cx="94" cy="40.5" r="4.2" fill="#E5E7EB" stroke="#6B7280" stroke-width="0.9"/>
+  <circle cx="94" cy="40.5" r="1.5" fill="#374151"/>
+</svg>
