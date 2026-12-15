@@ -12,3 +12,4 @@ SakaynectApp/bin/
 SakaynectApp/obj/
 .vs/
 *.user
+/bin/
