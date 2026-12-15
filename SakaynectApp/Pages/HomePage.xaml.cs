@@ -22,15 +22,15 @@ public partial class HomePage : ContentPage
     private bool _isRentSearching;
     private bool _isMapReady;
 
-    // Lipa City, Batangas Landmarks
+    // Accurate Lipa City, Batangas Landmarks (JP Laurel Hwy & Ayala Hwy)
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
     {
-        ["SM City Lipa"] = (13.9412, 121.1585),
-        ["Lipa Public Market"] = (13.9419, 121.1631),
-        ["Robinsons Place Lipa"] = (13.9288, 121.1518),
-        ["De La Salle Lipa (Marawoy)"] = (13.9522, 121.1665),
-        ["Big Ben Complex (Sabang)"] = (13.9475, 121.1620),
-        ["Tambo / STAR Tollway"] = (13.9472, 121.1325)
+        ["SM City Lipa"] = (13.9416, 121.1502),
+        ["Lipa Public Market"] = (13.9418, 121.1628),
+        ["Robinsons Place Lipa"] = (13.9308, 121.1482),
+        ["De La Salle Lipa (Marawoy)"] = (13.9522, 121.1635),
+        ["Big Ben Complex (Sabang)"] = (13.9468, 121.1565),
+        ["Tambo / STAR Tollway"] = (13.9475, 121.1320)
     };
 
     public HomePage(AuthApiService api, AuthResponse user)
@@ -151,6 +151,7 @@ public partial class HomePage : ContentPage
         string? roadColor = null;
         double? followLat = null;
         double? followLng = null;
+        bool moveUserDot = false;
 
         if (_isDriver)
         {
@@ -251,7 +252,7 @@ public partial class HomePage : ContentPage
                     if (!_notifiedArrival)
                     {
                         _notifiedArrival = true;
-                        await DisplayAlert("Destination Reached", $"You have reached {r.DropoffLocation}! Tap 'Done Renting' to finish.", "OK");
+                        await ShowTripSummaryModalAsync(r, null, isDriverView: true);
                     }
                 }
             }
@@ -260,7 +261,7 @@ public partial class HomePage : ContentPage
                 DriverActiveRentBar.IsVisible = false;
                 _notifiedArrival = false;
                 if (_driverIsRiding && state.RouteWaypoints.TryGetValue(lockedRoute, out var pts))
-                    polyline = pts;
+                    roadRoute = pts;
             }
         }
         else
@@ -300,7 +301,7 @@ public partial class HomePage : ContentPage
                     followLat = followed.Lat;
                     followLng = followed.Lng;
                     if (state.RouteWaypoints.TryGetValue(followed.RouteName, out var fPts))
-                        polyline = fPts;
+                        roadRoute = fPts;
                 }
             }
 
@@ -335,6 +336,8 @@ public partial class HomePage : ContentPage
                         {
                             followLat = rentedVeh.Lat;
                             followLng = rentedVeh.Lng;
+                            if (r.Status == "ONGOING" || r.Status == "ARRIVED")
+                                moveUserDot = true;
                             if (r.Status == "ACCEPTED")
                             {
                                 roadRoute = new[] { new[] { rentedVeh.Lat, rentedVeh.Lng }, new[] { r.PickupLat, r.PickupLng }, new[] { r.DropoffLat, r.DropoffLng } };
@@ -361,7 +364,7 @@ public partial class HomePage : ContentPage
             }
         }
 
-        var payloadJson = JsonSerializer.Serialize(new { pins, lockedPolyline = polyline, roadRoute, roadColor, followLat, followLng });
+        var payloadJson = JsonSerializer.Serialize(new { pins, lockedPolyline = polyline, roadRoute, roadColor, followLat, followLng, moveUserDot });
         await EvalMapJsAsync($"renderLiveState({payloadJson})");
 
         FriendsCollection.ItemsSource = state.Friends.Select(f =>
@@ -566,9 +569,61 @@ public partial class HomePage : ContentPage
     private async void SubmitRating(int stars)
     {
         RateModalOverlay.IsVisible = false;
-        if (_latestState?.ActiveRental != null)
-            await _api.RateRentalAsync(_latestState.ActiveRental.Id, stars);
-        await DisplayAlert("Salamat!", $"You rated this rental {stars}/5 stars.", "OK");
+        var rental = _latestState?.ActiveRental;
+        if (rental != null)
+        {
+            await _api.RateRentalAsync(rental.Id, stars);
+            await ShowTripSummaryModalAsync(rental, stars, isDriverView: false);
+        }
+    }
+
+    private async Task ShowTripSummaryModalAsync(RentalDto r, int? stars, bool isDriverView)
+    {
+        SummarySubtitleLabel.Text = isDriverView
+            ? $"You have arrived at {r.DropoffLocation}! Tap 'Done Renting' when ready."
+            : "Salamat! Your trip receipt is below.";
+        SummaryRouteLabel.Text = $"{r.PickupLocation} → {r.DropoffLocation}";
+        SummaryVehicleLabel.Text = $"{r.VehicleType} ({r.DriverPlate ?? "Sakay!"})";
+        SummaryPaxLabel.Text = $"{r.PassengerCount} pax";
+        SummaryFareTitleLabel.Text = isDriverView ? "Fare Earned:" : "Total Paid:";
+        SummaryFareLabel.Text = $"₱{r.FareAmount}";
+        SummaryCloseBtnText.Text = isDriverView ? "Got it!" : "Salamat!";
+
+        if (stars.HasValue)
+        {
+            SummaryRatingLabel.IsVisible = true;
+            SummaryRatingLabel.Text = $"Rated: {new string('⭐', stars.Value)} ({stars.Value}/5)";
+        }
+        else
+        {
+            SummaryRatingLabel.IsVisible = false;
+        }
+
+        TripSummaryModalOverlay.IsVisible = true;
+        TripSummaryCard.Scale = 0.78;
+        TripSummaryCard.Opacity = 0;
+        PopperLeft.Rotation = -25;
+        PopperRight.Rotation = 25;
+
+        await Task.WhenAll(
+            TripSummaryCard.FadeToAsync(1, 220, Easing.CubicOut),
+            TripSummaryCard.ScaleToAsync(1.0, 320, Easing.SpringOut),
+            PopperLeft.RotateToAsync(12, 360, Easing.SpringOut),
+            PopperRight.RotateToAsync(-12, 360, Easing.SpringOut)
+        );
+        await Task.WhenAll(
+            PopperLeft.ScaleToAsync(1.25, 160, Easing.SpringOut),
+            PopperRight.ScaleToAsync(1.25, 160, Easing.SpringOut)
+        );
+        await Task.WhenAll(
+            PopperLeft.ScaleToAsync(1.0, 180, Easing.CubicOut),
+            PopperRight.ScaleToAsync(1.0, 180, Easing.CubicOut)
+        );
+    }
+
+    private void OnCloseTripSummaryTapped(object? sender, TappedEventArgs e)
+    {
+        TripSummaryModalOverlay.IsVisible = false;
     }
 
     private void OnRate1(object? sender, TappedEventArgs e) => SubmitRating(1);

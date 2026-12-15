@@ -95,29 +95,29 @@ CREATE TABLE rentals (
 -- Ensure clean slate even if tables already exist
 TRUNCATE TABLE rentals, friendships, route_stops, vehicles, todas, users RESTART IDENTITY CASCADE;
 
--- Seed Lipa City TODAs & Terminals
+-- Seed Lipa City TODAs & Terminals (Accurate JP Laurel / Ayala Hwy coordinates)
 INSERT INTO todas (name, vehicle_type, route_name, area_name, lat, lng, capacity, parked_inside, etd_seconds, queue_left) VALUES
-('SM Lipa TODA', 'TRICYCLE', 'SM City Lipa → Sabang / Big Ben', 'SM City Lipa', 13.9412, 121.1585, 4, 3, 120, 4),
-('Plaza TODA', 'TRICYCLE', 'Lipa Public Market → DLSL Marawoy', 'Lipa Public Market', 13.9419, 121.1631, 4, 2, 180, 3),
-('Lipa–Robinsons Assoc.', 'JEEPNEY', 'SM City Lipa → Robinsons Lipa', 'SM City Lipa', 13.9405, 121.1575, 18, 14, 150, 2),
-('Lipa–Tambo Assoc.', 'JEEPNEY', 'Lipa Public Market → Tambo Exit', 'Lipa Public Market', 13.9425, 121.1620, 18, 11, 240, 4),
-('Lipa Grand Terminal', 'BUS', 'SM Lipa → STAR Tollway Express', 'SM City Lipa', 13.9420, 121.1560, 25, 20, 210, 3);
+('SM Lipa TODA', 'TRICYCLE', 'SM City Lipa → Sabang / Big Ben', 'SM City Lipa', 13.9416, 121.1502, 4, 3, 120, 4),
+('Plaza TODA', 'TRICYCLE', 'Lipa Public Market → DLSL Marawoy', 'Lipa Public Market', 13.9418, 121.1628, 4, 2, 180, 3),
+('Lipa–Robinsons Assoc.', 'JEEPNEY', 'SM City Lipa → Robinsons Lipa', 'SM City Lipa', 13.9412, 121.1500, 18, 14, 150, 2),
+('Lipa–Tambo Assoc.', 'JEEPNEY', 'Lipa Public Market → Tambo Exit', 'Lipa Public Market', 13.9422, 121.1620, 18, 11, 240, 4),
+('Lipa Grand Terminal', 'BUS', 'SM Lipa → STAR Tollway Express', 'SM City Lipa', 13.9418, 121.1492, 25, 20, 210, 3);
 
 -- Seed Live Moving Vehicles in Lipa City
 INSERT INTO vehicles (label, plate, vehicle_type, toda_name, route_name, driver_email, passengers, capacity, lat, lng, waypoint_index, is_riding, available_for_rent, direction_text) VALUES
-('SM Lipa TODA #101', 'TRI-101', 'TRICYCLE', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben', 'kuya.jun@sakay.ph', 3, 4, 13.9435, 121.1598, 0, TRUE, TRUE, 'Head northeast on Ayala Hwy → Turn toward Big Ben Sabang (180m)'),
-('Plaza TODA #201', 'TRI-201', 'TRICYCLE', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy', 'kuya.rico@sakay.ph', 2, 4, 13.9465, 121.1645, 0, TRUE, TRUE, 'Continue along JP Laurel Hwy → De La Salle Lipa ahead (320m)'),
-('Jeepney #301', 'JEP-301', 'JEEPNEY', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa', 'kuya.ben@sakay.ph', 14, 18, 13.9365, 121.1558, 0, TRUE, TRUE, 'Head south on JP Laurel Hwy → Robinsons Place Lipa ahead (240m)'),
-('Jeepney #401', 'JEP-401', 'JEEPNEY', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit', 'kuya.dan@sakay.ph', 11, 18, 13.9445, 121.1480, 0, TRUE, TRUE, 'Head west on Ayala Hwy → Tambo / STAR Tollway Exit (380m)'),
-('City Bus #889', 'BUS-889', 'BUS', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express', 'ate.liza@sakay.ph', 21, 25, 13.9450, 121.1420, 0, TRUE, TRUE, 'Express lane toward STAR Tollway Lipa Exit (300m)');
+('SM Lipa TODA #101', 'TRI-101', 'TRICYCLE', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben', 'kuya.jun@sakay.ph', 3, 4, 13.9432, 121.1525, 0, TRUE, TRUE, 'Head northeast on Ayala Hwy → Turn toward Big Ben Sabang (180m)'),
+('Plaza TODA #201', 'TRI-201', 'TRICYCLE', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy', 'kuya.rico@sakay.ph', 2, 4, 13.9462, 121.1631, 0, TRUE, TRUE, 'Continue along JP Laurel Hwy → De La Salle Lipa ahead (320m)'),
+('Jeepney #301', 'JEP-301', 'JEEPNEY', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa', 'kuya.ben@sakay.ph', 14, 18, 13.9378, 121.1495, 0, TRUE, TRUE, 'Head south on JP Laurel Hwy → Robinsons Place Lipa ahead (240m)'),
+('Jeepney #401', 'JEP-401', 'JEEPNEY', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit', 'kuya.dan@sakay.ph', 11, 18, 13.9445, 121.1460, 0, TRUE, TRUE, 'Head west on Ayala Hwy → Tambo / STAR Tollway Exit (380m)'),
+('City Bus #889', 'BUS-889', 'BUS', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express', 'ate.liza@sakay.ph', 21, 25, 13.9448, 121.1400, 0, TRUE, TRUE, 'Express lane toward STAR Tollway Lipa Exit (300m)');
 
 -- Seed Lipa City Waiting Stops
 INSERT INTO route_stops (name, route_name, lat, lng, waiting_count) VALUES
-('Big Ben Complex Stop', 'SM City Lipa → Sabang / Big Ben', 13.9475, 121.1620, 4),
-('DLSL Gate 1', 'Lipa Public Market → DLSL Marawoy', 13.9522, 121.1665, 6),
-('Robinsons Place Lipa', 'SM City Lipa → Robinsons Lipa', 13.9288, 121.1518, 8),
-('Tambo Rotonda', 'Lipa Public Market → Tambo Exit', 13.9472, 121.1325, 5),
-('Lipa Grand Bus Bay', 'SM Lipa → STAR Tollway Express', 13.9420, 121.1560, 9);
+('Big Ben Complex Stop', 'SM City Lipa → Sabang / Big Ben', 13.9468, 121.1565, 4),
+('DLSL Gate 1', 'Lipa Public Market → DLSL Marawoy', 13.9522, 121.1635, 6),
+('Robinsons Place Lipa', 'SM City Lipa → Robinsons Lipa', 13.9308, 121.1482, 8),
+('Tambo Rotonda', 'Lipa Public Market → Tambo Exit', 13.9475, 121.1320, 5),
+('Lipa Grand Bus Bay', 'SM Lipa → STAR Tollway Express', 13.9418, 121.1492, 9);
 
 -- Seed Demo Commuters & 10 Lipa City TODA Driver Accounts (password: "password")
 INSERT INTO users (full_name, email, password_hash, role, vehicle_type, vehicle_plate, toda_name, locked_route) VALUES

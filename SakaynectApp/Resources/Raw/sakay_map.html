@@ -97,6 +97,15 @@
         L.marker([p.lat, p.lng], { icon: divIcon, zIndexOffset: p.zIndex || 0 }).addTo(markersLayer);
       });
 
+      if (payload.moveUserDot && payload.followLat != null && payload.followLng != null) {
+        if (userMarker) userMarker.setLatLng([payload.followLat, payload.followLng]);
+        else {
+          userMarker = L.circleMarker([payload.followLat, payload.followLng], {
+            radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563EB', fillOpacity: 1
+          }).addTo(map);
+        }
+      }
+
       if (payload.followLat != null && payload.followLng != null) {
         map.setView([payload.followLat, payload.followLng], Math.min(16, Math.max(map.getZoom(), 15)), { animate: true, duration: 0.7 });
       }
