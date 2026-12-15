@@ -9,6 +9,7 @@
         <!-- 1. LIVE OPENSTREETMAP WEBVIEW (Lipa City) -->
         <WebView x:Name="MapWebView"
                  Navigating="OnMapWebViewNavigating"
+                 Navigated="OnMapWebViewNavigated"
                  HorizontalOptions="Fill"
                  VerticalOptions="Fill" />
 

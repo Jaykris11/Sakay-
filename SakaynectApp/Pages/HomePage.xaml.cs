@@ -20,6 +20,7 @@ public partial class HomePage : ContentPage
     private bool _driverIsRiding = true;
     private bool _notifiedArrival;
     private bool _isRentSearching;
+    private bool _isMapReady;
 
     // Lipa City, Batangas Landmarks
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
@@ -81,10 +82,31 @@ public partial class HomePage : ContentPage
 
     private async void LoadOpenStreetMap()
     {
-        using var stream = await FileSystem.OpenAppPackageFileAsync("sakay_map.html");
-        using var reader = new StreamReader(stream);
-        var html = await reader.ReadToEndAsync();
-        MapWebView.Source = new HtmlWebViewSource { Html = html };
+        try
+        {
+            using var stream = await FileSystem.OpenAppPackageFileAsync("sakay_map.html");
+            using var reader = new StreamReader(stream);
+            var html = await reader.ReadToEndAsync();
+            MapWebView.Source = new HtmlWebViewSource { Html = html };
+        }
+        catch { }
+    }
+
+    private async void OnMapWebViewNavigated(object? sender, WebNavigatedEventArgs e)
+    {
+        _isMapReady = true;
+        if (_latestState != null)
+            await PushStateToMapAsync(_latestState);
+    }
+
+    private async Task EvalMapJsAsync(string script)
+    {
+        if (!_isMapReady) return;
+        try
+        {
+            await MapWebView.EvaluateJavaScriptAsync(script);
+        }
+        catch { }
     }
 
     protected override void OnAppearing()
@@ -112,15 +134,17 @@ public partial class HomePage : ContentPage
                 if (state != null)
                 {
                     _latestState = state;
-                    await MainThread.InvokeOnMainThreadAsync(() => PushStateToMap(state));
+                    await MainThread.InvokeOnMainThreadAsync(async () => await PushStateToMapAsync(state));
                 }
                 await Task.Delay(4000);
             }
         });
     }
 
-    private async void PushStateToMap(TransitStateResponse state)
+    private async Task PushStateToMapAsync(TransitStateResponse state)
     {
+        try
+        {
         var pins = new List<object>();
         double[][]? polyline = null;
         double? followLat = null;
@@ -311,7 +335,7 @@ public partial class HomePage : ContentPage
         }
 
         var payloadJson = JsonSerializer.Serialize(new { pins, lockedPolyline = polyline, followLat, followLng });
-        await MapWebView.EvaluateJavaScriptAsync($"renderLiveState({payloadJson})");
+        await EvalMapJsAsync($"renderLiveState({payloadJson})");
 
         FriendsCollection.ItemsSource = state.Friends.Select(f =>
             new FriendDisplayItem(
@@ -321,6 +345,8 @@ public partial class HomePage : ContentPage
         ).ToList();
 
         UpdateSelectedCard();
+        }
+        catch { }
     }
 
     private void OnMapWebViewNavigating(object? sender, WebNavigatingEventArgs e)
@@ -338,7 +364,7 @@ public partial class HomePage : ContentPage
             {
                 _followingVehicleId = id;
                 UnlockCameraChip.IsVisible = true;
-                if (_latestState != null) PushStateToMap(_latestState);
+                if (_latestState != null) _ = PushStateToMapAsync(_latestState);
             }
             UpdateSelectedCard();
         }
@@ -348,7 +374,7 @@ public partial class HomePage : ContentPage
     {
         _followingVehicleId = null;
         UnlockCameraChip.IsVisible = false;
-        if (_latestState != null) PushStateToMap(_latestState);
+        if (_latestState != null) _ = PushStateToMapAsync(_latestState);
     }
 
     private void UpdateSelectedCard()
@@ -407,7 +433,7 @@ public partial class HomePage : ContentPage
         if (state != null)
         {
             _latestState = state;
-            PushStateToMap(state);
+            await PushStateToMapAsync(state);
         }
     }
 
@@ -542,22 +568,22 @@ public partial class HomePage : ContentPage
         TripSetupOverlay.IsVisible = false;
 
         if (LipaPlaces.TryGetValue(area, out var coords))
-            await MapWebView.EvaluateJavaScriptAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
+            await EvalMapJsAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
 
-        if (_latestState != null) PushStateToMap(_latestState);
+        if (_latestState != null) await PushStateToMapAsync(_latestState);
     }
 
-    private async void OnZoomInTapped(object? sender, TappedEventArgs e) => await MapWebView.EvaluateJavaScriptAsync("zoomBy(1)");
-    private async void OnZoomOutTapped(object? sender, TappedEventArgs e) => await MapWebView.EvaluateJavaScriptAsync("zoomBy(-1)");
+    private async void OnZoomInTapped(object? sender, TappedEventArgs e) => await EvalMapJsAsync("zoomBy(1)");
+    private async void OnZoomOutTapped(object? sender, TappedEventArgs e) => await EvalMapJsAsync("zoomBy(-1)");
     private async void OnRecenterTapped(object? sender, TappedEventArgs e)
     {
         _followingVehicleId = null;
         UnlockCameraChip.IsVisible = false;
         string area = CommuterLocationLabel.Text;
         if (LipaPlaces.TryGetValue(area, out var coords))
-            await MapWebView.EvaluateJavaScriptAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
+            await EvalMapJsAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
         else
-            await MapWebView.EvaluateJavaScriptAsync("setUserLocation(13.9412, 121.1585)");
+            await EvalMapJsAsync("setUserLocation(13.9412, 121.1585)");
     }
 
     private void OnNavMapTapped(object? sender, TappedEventArgs e) => SwitchBottomTab("MAP");
