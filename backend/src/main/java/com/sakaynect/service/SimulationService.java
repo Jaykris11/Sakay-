@@ -24,22 +24,24 @@ public class SimulationService {
     private final RentalRepository rentalRepository;
     private final Random random = new Random();
 
-    // Real Lipa City, Batangas Road Waypoints (JP Laurel Hwy & Ayala Hwy)
+    public static final Object SIM_LOCK = new Object();
+
+    // Verified Lipa City, Batangas Road Waypoints (SM City Lipa 13.9546,121.1634 -> Robinsons 13.9435,121.1503)
     public static final Map<String, double[][]> ROUTE_WAYPOINTS = Map.of(
         "SM City Lipa → Sabang / Big Ben", new double[][] {
-            {13.9416, 121.1502}, {13.9432, 121.1525}, {13.9450, 121.1546}, {13.9468, 121.1565}, {13.9442, 121.1536}
+            {13.9546, 121.1634}, {13.9518, 121.1620}, {13.9482, 121.1605}, {13.9518, 121.1620}
         },
         "Lipa Public Market → DLSL Marawoy", new double[][] {
-            {13.9418, 121.1628}, {13.9462, 121.1631}, {13.9495, 121.1633}, {13.9522, 121.1635}, {13.9470, 121.1631}
+            {13.9412, 121.1632}, {13.9495, 121.1634}, {13.9546, 121.1635}, {13.9579, 121.1636}, {13.9495, 121.1634}
         },
         "SM City Lipa → Robinsons Lipa", new double[][] {
-            {13.9412, 121.1500}, {13.9378, 121.1495}, {13.9344, 121.1489}, {13.9308, 121.1482}, {13.9355, 121.1491}
+            {13.9542, 121.1630}, {13.9502, 121.1582}, {13.9468, 121.1542}, {13.9435, 121.1503}, {13.9480, 121.1558}
         },
         "Lipa Public Market → Tambo Exit", new double[][] {
-            {13.9422, 121.1620}, {13.9432, 121.1535}, {13.9445, 121.1460}, {13.9462, 121.1390}, {13.9475, 121.1320}, {13.9448, 121.1465}
+            {13.9416, 121.1626}, {13.9430, 121.1550}, {13.9442, 121.1480}, {13.9458, 121.1400}, {13.9472, 121.1325}, {13.9442, 121.1480}
         },
         "SM Lipa → STAR Tollway Express", new double[][] {
-            {13.9418, 121.1492}, {13.9448, 121.1400}, {13.9475, 121.1320}, {13.9535, 121.1332}, {13.9455, 121.1415}
+            {13.9550, 121.1638}, {13.9505, 121.1485}, {13.9472, 121.1325}, {13.9505, 121.1485}
         }
     );
 
@@ -57,6 +59,7 @@ public class SimulationService {
     // 4-second simulation tick (3-5s cadence to reduce message frequency)
     @Scheduled(fixedRate = 4000)
     public void tickSimulation() {
+        synchronized (SIM_LOCK) {
         List<Vehicle> vehicles = vehicleRepository.findAll();
         List<Rental> activeRentals = rentalRepository.findAll().stream()
                 .filter(r -> "ACCEPTED".equals(r.getStatus()) || "ONGOING".equals(r.getStatus()))
@@ -140,5 +143,6 @@ public class SimulationService {
             }
         }
         stopRepository.saveAll(stops);
+        }
     }
 }

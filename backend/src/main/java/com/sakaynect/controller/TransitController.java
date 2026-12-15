@@ -104,22 +104,26 @@ public class TransitController {
 
     @PostMapping("/driver/occupancy")
     public ResponseEntity<Vehicle> updateDriverOccupancy(@RequestBody OccupancyRequest req) {
-        return vehicleRepository.findByPlateIgnoreCase(req.plate())
-                .map(v -> {
-                    v.setPassengers(Math.max(0, Math.min(v.getCapacity(), req.passengers())));
-                    return ResponseEntity.ok(vehicleRepository.save(v));
-                })
-                .orElse(ResponseEntity.notFound().build());
+        synchronized (SimulationService.SIM_LOCK) {
+            return vehicleRepository.findByPlateIgnoreCase(req.plate())
+                    .map(v -> {
+                        v.setPassengers(Math.max(0, Math.min(v.getCapacity(), req.passengers())));
+                        return ResponseEntity.ok(vehicleRepository.save(v));
+                    })
+                    .orElse(ResponseEntity.notFound().build());
+        }
     }
 
     @PostMapping("/driver/ride")
     public ResponseEntity<Vehicle> toggleDriverRide(@RequestBody RideToggleRequest req) {
-        return vehicleRepository.findByPlateIgnoreCase(req.plate())
-                .map(v -> {
-                    v.setRiding(req.isRiding());
-                    return ResponseEntity.ok(vehicleRepository.save(v));
-                })
-                .orElse(ResponseEntity.notFound().build());
+        synchronized (SimulationService.SIM_LOCK) {
+            return vehicleRepository.findByPlateIgnoreCase(req.plate())
+                    .map(v -> {
+                        v.setRiding(req.isRiding());
+                        return ResponseEntity.ok(vehicleRepository.save(v));
+                    })
+                    .orElse(ResponseEntity.notFound().build());
+        }
     }
 
     @PostMapping("/rent/request")

@@ -27,8 +27,8 @@
 <body>
   <div id="map"></div>
   <script>
-    // Centered on Lipa City, Batangas (maxZoom 17 prevents "Map data not yet available")
-    const map = L.map('map', { zoomControl: false, attributionControl: true, maxZoom: 17, minZoom: 11 }).setView([13.9412, 121.1585], 14);
+    // Centered on Lipa City, Batangas between SM City Lipa & Robinsons Place Lipa
+    const map = L.map('map', { zoomControl: false, attributionControl: true, maxZoom: 17, minZoom: 11 }).setView([13.9490, 121.1565], 14);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 17,
       attribution: '© Esri, OpenStreetMap'

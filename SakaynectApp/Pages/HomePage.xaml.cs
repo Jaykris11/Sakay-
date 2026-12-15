@@ -22,15 +22,15 @@ public partial class HomePage : ContentPage
     private bool _isRentSearching;
     private bool _isMapReady;
 
-    // Accurate Lipa City, Batangas Landmarks (JP Laurel Hwy & Ayala Hwy)
+    // Verified Lipa City, Batangas Landmarks (SM Lipa 13.9546,121.1634 & Robinsons 13.9435,121.1503)
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
     {
-        ["SM City Lipa"] = (13.9416, 121.1502),
-        ["Lipa Public Market"] = (13.9418, 121.1628),
-        ["Robinsons Place Lipa"] = (13.9308, 121.1482),
-        ["De La Salle Lipa (Marawoy)"] = (13.9522, 121.1635),
-        ["Big Ben Complex (Sabang)"] = (13.9468, 121.1565),
-        ["Tambo / STAR Tollway"] = (13.9475, 121.1320)
+        ["SM City Lipa"] = (13.9546, 121.1634),
+        ["Lipa Public Market"] = (13.9412, 121.1632),
+        ["Robinsons Place Lipa"] = (13.9435, 121.1503),
+        ["De La Salle Lipa (Marawoy)"] = (13.9579, 121.1636),
+        ["Big Ben Complex (Sabang)"] = (13.9482, 121.1605),
+        ["Tambo / STAR Tollway"] = (13.9472, 121.1325)
     };
 
     public HomePage(AuthApiService api, AuthResponse user)
@@ -665,7 +665,7 @@ public partial class HomePage : ContentPage
         if (LipaPlaces.TryGetValue(area, out var coords))
             await EvalMapJsAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
         else
-            await EvalMapJsAsync("setUserLocation(13.9412, 121.1585)");
+            await EvalMapJsAsync("setUserLocation(13.9546, 121.1634)");
     }
 
     private void OnNavMapTapped(object? sender, TappedEventArgs e) => SwitchBottomTab("MAP");
