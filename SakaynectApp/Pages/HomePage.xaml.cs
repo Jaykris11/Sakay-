@@ -3,7 +3,7 @@ using SakaynectApp.Services;
 
 namespace SakaynectApp.Pages;
 
-public record FriendDisplayItem(string FriendName, string StatusText, string RidingVehiclePlate);
+public record FriendDisplayItem(string FriendName, string StatusText, string RidingVehiclePlate, long? VehicleId, string StatusColor);
 
 public partial class HomePage : ContentPage
 {
@@ -21,7 +21,11 @@ public partial class HomePage : ContentPage
     private bool _notifiedArrival;
     private bool _isRentSearching;
     private bool _isMapReady;
-    private bool _driverCenteredOnce;
+    private Dictionary<string, double[][]>? _routes;
+    private DateTime _routesFetchedAt = DateTime.MinValue;
+    private int _lastBoardSeq = -1;
+    private int _boardNotifToken;
+    private DateTime _rideLockUntil = DateTime.MinValue;
 
     // Verified Lipa City, Batangas Landmarks (SM Lipa 13.9546,121.1634 & Robinsons 13.9435,121.1503)
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
@@ -96,6 +100,7 @@ public partial class HomePage : ContentPage
     private async void OnMapWebViewNavigated(object? sender, WebNavigatedEventArgs e)
     {
         _isMapReady = true;
+        if (!_isDriver) await ApplyAreaToMapAsync();
         if (_latestState != null)
             await PushStateToMapAsync(_latestState);
     }
@@ -131,6 +136,11 @@ public partial class HomePage : ContentPage
         {
             while (_isPolling)
             {
+                if (_routes == null || (DateTime.UtcNow - _routesFetchedAt).TotalSeconds > 60)
+                {
+                    var fresh = await _api.GetRoutesAsync();
+                    if (fresh != null) { _routes = fresh; _routesFetchedAt = DateTime.UtcNow; }
+                }
                 var state = await _api.GetLiveStateAsync(_user.Email ?? "", _isDriver ? _user.VehicleType : null);
                 if (state != null)
                 {
@@ -142,56 +152,104 @@ public partial class HomePage : ContentPage
         });
     }
 
+    private static object MakePin(string key, string kind, long id, double lat, double lng, string emoji, string top,
+        string? sub = null, string? subColor = null, string labelColor = "#0F2954", string borderColor = "#0F2954",
+        string? vstate = null, string? badge = null, int z = 0, bool selected = false)
+        => new { key, kind, id, lat, lng, emoji, topText = top, subText = sub, subColor, labelColor, borderColor, state = vstate, badge, zIndex = z, selected };
+
+    private object BuildVehiclePin(VehicleDto v, string top, bool mine, FriendLocationDto? friend)
+    {
+        string sub;
+        string subColor;
+        if (friend != null)
+        {
+            sub = $"{friend.FriendName} • {(v.IsRiding ? "riding" : "parked")}";
+            subColor = v.IsRiding ? "#047857" : "#64748B";
+        }
+        else
+        {
+            sub = v.IsRiding ? "● riding" : "parked";
+            subColor = v.IsRiding ? "#047857" : "#64748B";
+        }
+        string border = mine ? "#2563EB" : (friend != null ? "#7C3AED" : "#2563EB");
+        return MakePin($"V:{v.Id}", "VEHICLE", v.Id, v.Lat, v.Lng, GetEmoji(v.VehicleType), top, sub, subColor,
+            labelColor: top == "FULL" ? "#DC2626" : "#0F2954", borderColor: border,
+            vstate: v.IsRiding ? "riding" : "parked", badge: friend != null ? "👋" : null,
+            z: mine ? 1000 : (friend != null ? 600 : 100),
+            selected: _selectedKind == "VEHICLE" && _selectedId == v.Id);
+    }
+
+    private object? RoutePayload(string routeName, string color)
+    {
+        if (_routes == null || !_routes.TryGetValue(routeName, out var pts) || pts.Length < 2) return null;
+        return new { key = $"R:{routeName}:{pts.Length}", pts, color, dashed = false };
+    }
+
+    private static object? RentPathPayload(RentalDto r, double[][]? path, string color)
+    {
+        if (path == null || path.Length < 2) return null;
+        return new { key = $"RENT:{r.Id}:{r.Status}:{path.Length}", pts = path, color, dashed = false };
+    }
+
     private async Task PushStateToMapAsync(TransitStateResponse state)
     {
         try
         {
         var pins = new List<object>();
-        double[][]? polyline = null;
-        double[][]? roadRoute = null;
-        string? roadColor = null;
-        double? followLat = null;
-        double? followLng = null;
-        bool moveUserDot = false;
+        object? route = null;
+        object? dot = null;
+        string? focusKey = null;
+        bool focusFollow = false;
+
+        var friendsByVehicle = state.FriendLocations
+            .Where(f => f.VehicleId.HasValue && f.Lat.HasValue && f.Lng.HasValue)
+            .GroupBy(f => f.VehicleId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
 
         if (_isDriver)
         {
             string lockedRoute = _user.LockedRoute ?? "SM City Lipa → Robinsons Lipa";
             var myVehicle = state.Vehicles.FirstOrDefault(v => string.Equals(v.Plate, _user.VehiclePlate, StringComparison.OrdinalIgnoreCase));
+            var r = state.ActiveRental;
+            bool renting = r != null && (r.Status == "ACCEPTED" || r.Status == "ONGOING" || r.Status == "ARRIVED");
 
             if (myVehicle != null)
             {
-                _driverIsRiding = myVehicle.IsRiding;
+                if (DateTime.UtcNow > _rideLockUntil) _driverIsRiding = myVehicle.IsRiding;
                 UpdateRideButtonUI();
                 DriverSeatsLabel.Text = myVehicle.Passengers >= myVehicle.Capacity
                     ? $"{myVehicle.Capacity}/{myVehicle.Capacity} FULL"
                     : $"{myVehicle.Passengers}/{myVehicle.Capacity}";
                 DriverDirectionLabel.Text = myVehicle.DirectionText;
 
-                // Center on driver's vehicle on first load, and continuously follow when riding or on a rental
-                if (!_driverCenteredOnce || myVehicle.IsRiding || state.ActiveRental != null)
-                {
-                    _driverCenteredOnce = true;
-                    followLat = myVehicle.Lat;
-                    followLng = myVehicle.Lng;
-                }
+                // Blue dot = the driver's own device, sitting on the vehicle; camera follows while riding / renting
+                dot = new { lat = myVehicle.Lat, lng = myVehicle.Lng };
+                focusKey = $"V:{myVehicle.Id}";
+                focusFollow = _driverIsRiding || renting;
 
-                pins.Add(new
-                {
-                    kind = "VEHICLE", id = myVehicle.Id, lat = myVehicle.Lat, lng = myVehicle.Lng,
-                    emoji = GetEmoji(myVehicle.VehicleType), topText = "You",
-                    labelColor = "#0F2954", borderColor = "#2563EB", zIndex = 1000
-                });
+                pins.Add(BuildVehiclePin(myVehicle, "You", true, null));
+            }
+
+            // Friends' vehicles (riding or parked) on the driver's map
+            foreach (var f in friendsByVehicle.Values)
+            {
+                if (myVehicle != null && f.VehicleId == myVehicle.Id) continue;
+                var fv = state.Vehicles.FirstOrDefault(v => v.Id == f.VehicleId);
+                if (fv == null) continue;
+                pins.Add(BuildVehiclePin(fv, f.FriendName, false, f));
+            }
+
+            // Driver tapped a friend's vehicle -> follow it (unless busy riding/renting)
+            if (_followingVehicleId.HasValue && !(focusFollow))
+            {
+                var fv = state.Vehicles.FirstOrDefault(v => v.Id == _followingVehicleId.Value);
+                if (fv != null) { focusKey = $"V:{fv.Id}"; focusFollow = true; }
             }
 
             foreach (var s in state.Stops.Where(s => s.RouteName == lockedRoute))
             {
-                pins.Add(new
-                {
-                    kind = "STOP", id = s.Id, lat = s.Lat, lng = s.Lng,
-                    emoji = "🙋", topText = $"{s.WaitingCount} waiting",
-                    labelColor = "#0F2954", borderColor = "#0F2954"
-                });
+                pins.Add(MakePin($"S:{s.Id}", "STOP", s.Id, s.Lat, s.Lng, "🙋", $"{s.WaitingCount} waiting",
+                    borderColor: s.WaitingCount > 0 ? "#0F2954" : "#94A3B8", z: 50));
             }
 
             // Subtle Rent Notification Pill for Driver
@@ -206,46 +264,28 @@ public partial class HomePage : ContentPage
                 DriverRentToast.IsVisible = false;
             }
 
-            // Active Rental Routing for Driver (Real Road Route: Vehicle -> Pickup -> Dropoff)
-            if (state.ActiveRental != null)
+            if (renting && r != null)
             {
-                var r = state.ActiveRental;
                 DriverActiveRentBar.IsVisible = true;
                 if (r.Status == "ACCEPTED")
                 {
-                    pins.Add(new
-                    {
-                        kind = "STOP", id = r.Id, lat = r.PickupLat, lng = r.PickupLng,
-                        emoji = "🙋", topText = $"Pickup: {r.CommuterName}",
-                        labelColor = "#2563EB", borderColor = "#2563EB", zIndex = 400
-                    });
+                    pins.Add(MakePin($"P:{r.Id}", "STOP", r.Id, r.PickupLat, r.PickupLng, "🙋", $"Pickup: {r.CommuterName}",
+                        labelColor: "#2563EB", borderColor: "#2563EB", z: 400));
                 }
-                pins.Add(new
-                {
-                    kind = "STOP", id = r.Id + 9000, lat = r.DropoffLat, lng = r.DropoffLng,
-                    emoji = "🏁", topText = r.DropoffLocation,
-                    labelColor = "#047857", borderColor = "#047857", zIndex = 400
-                });
+                pins.Add(MakePin($"D:{r.Id}", "STOP", r.Id + 9000, r.DropoffLat, r.DropoffLng, "🏁", r.DropoffLocation,
+                    labelColor: "#047857", borderColor: "#047857", z: 400));
 
                 if (r.Status == "ACCEPTED")
                 {
                     DriverActiveRentLabel.Text = $"Picking up {r.CommuterName} at {r.PickupLocation}";
                     DriverRentActionBtnText.Text = "Start Rent Trip";
-                    if (myVehicle != null)
-                    {
-                        roadRoute = new[] { new[] { myVehicle.Lat, myVehicle.Lng }, new[] { r.PickupLat, r.PickupLng }, new[] { r.DropoffLat, r.DropoffLng } };
-                        roadColor = "#2563EB";
-                    }
+                    route = RentPathPayload(r, state.ActiveRoutePath, "#2563EB");
                 }
                 else if (r.Status == "ONGOING")
                 {
                     DriverActiveRentLabel.Text = $"Routing to {r.DropoffLocation} (₱{r.FareAmount})";
                     DriverRentActionBtnText.Text = "Done Renting";
-                    if (myVehicle != null)
-                    {
-                        roadRoute = new[] { new[] { myVehicle.Lat, myVehicle.Lng }, new[] { r.DropoffLat, r.DropoffLng } };
-                        roadColor = "#047857";
-                    }
+                    route = RentPathPayload(r, state.ActiveRoutePath, "#047857");
                 }
                 else if (r.Status == "ARRIVED")
                 {
@@ -262,56 +302,69 @@ public partial class HomePage : ContentPage
             {
                 DriverActiveRentBar.IsVisible = false;
                 _notifiedArrival = false;
-                if (_driverIsRiding && state.RouteWaypoints.TryGetValue(lockedRoute, out var pts))
-                    roadRoute = pts;
+                // Road highlight exists ONLY while Start Ride is on; Stop Ride removes it
+                if (_driverIsRiding) route = RoutePayload(lockedRoute, "#2563EB");
             }
+
+            UpdateDriverTripPanel(_driverIsRiding || renting ? state.TripInfo : null);
+            await HandleBoardEventAsync(state.BoardEvent);
         }
         else
         {
-            // COMMUTER SIDE
+            // ===== COMMUTER SIDE =====
+            var r = state.ActiveRental;
+            VehicleDto? rentedVeh = null;
+            if (r != null && !string.IsNullOrEmpty(r.DriverPlate))
+                rentedVeh = state.Vehicles.FirstOrDefault(v => string.Equals(v.Plate, r.DriverPlate, StringComparison.OrdinalIgnoreCase));
+            bool rentLive = r != null && rentedVeh != null && (r.Status == "ACCEPTED" || r.Status == "ONGOING" || r.Status == "ARRIVED");
+            VehicleDto? followed = _followingVehicleId.HasValue
+                ? state.Vehicles.FirstOrDefault(v => v.Id == _followingVehicleId.Value) : null;
+
             foreach (var t in state.Todas.Where(t =>
                 (_activeRoute == "ALL" || t.RouteName == _activeRoute) &&
                 (_activeVehicleType == "ALL" || t.VehicleType == _activeVehicleType)))
             {
-                pins.Add(new
-                {
-                    kind = "TODA", id = t.Id, lat = t.Lat, lng = t.Lng,
-                    emoji = GetEmoji(t.VehicleType), topText = $"TODA • {t.ParkedInside}/{t.Capacity}",
-                    labelColor = "#0F2954", borderColor = "#0F2954"
-                });
+                pins.Add(MakePin($"T:{t.Id}", "TODA", t.Id, t.Lat, t.Lng, GetEmoji(t.VehicleType),
+                    $"TODA • {t.ParkedInside}/{t.Capacity}", z: 10));
             }
 
-            foreach (var v in state.Vehicles.Where(v =>
-                (_activeRoute == "ALL" || v.RouteName == _activeRoute) &&
-                (_activeVehicleType == "ALL" || v.VehicleType == _activeVehicleType)))
+            foreach (var v in state.Vehicles)
             {
+                friendsByVehicle.TryGetValue(v.Id, out var friend);
+                bool passesFilter =
+                    (_activeRoute == "ALL" || v.RouteName == _activeRoute) &&
+                    (_activeVehicleType == "ALL" || v.VehicleType == _activeVehicleType);
+                bool forced = friend != null || (rentedVeh != null && v.Id == rentedVeh.Id) || (followed != null && v.Id == followed.Id);
+                if (!passesFilter && !forced) continue;
+
                 bool full = v.Passengers >= v.Capacity;
-                pins.Add(new
-                {
-                    kind = "VEHICLE", id = v.Id, lat = v.Lat, lng = v.Lng,
-                    emoji = GetEmoji(v.VehicleType), topText = full ? "FULL" : $"{v.Passengers}/{v.Capacity}",
-                    labelColor = full ? "#DC2626" : "#0F2954", borderColor = "#2563EB"
-                });
+                pins.Add(BuildVehiclePin(v, full ? "FULL" : $"{v.Passengers}/{v.Capacity}", false, friend));
             }
 
-            // If Commuter tapped a vehicle, show ONLY its fixed route and follow it!
-            if (_followingVehicleId.HasValue)
+            // Blue dot: sits at the pickup spot, and rides with the vehicle once the driver starts the trip
+            if (r != null && rentedVeh != null && (r.Status == "ONGOING" || r.Status == "ARRIVED"))
+                dot = new { lat = rentedVeh.Lat, lng = rentedVeh.Lng };
+            else if (r != null && (r.Status == "SEARCHING" || r.Status == "ACCEPTED"))
+                dot = new { lat = r.PickupLat, lng = r.PickupLng };
+
+            if (rentLive && rentedVeh != null && r != null)
             {
-                var followed = state.Vehicles.FirstOrDefault(v => v.Id == _followingVehicleId.Value);
-                if (followed != null)
-                {
-                    followLat = followed.Lat;
-                    followLng = followed.Lng;
-                    if (state.RouteWaypoints.TryGetValue(followed.RouteName, out var fPts))
-                        roadRoute = fPts;
-                }
+                focusKey = $"V:{rentedVeh.Id}";
+                focusFollow = true;
+                if (r.Status == "ACCEPTED") route = RentPathPayload(r, state.ActiveRoutePath, "#2563EB");
+                else if (r.Status == "ONGOING") route = RentPathPayload(r, state.ActiveRoutePath, "#047857");
+            }
+            else if (followed != null)
+            {
+                // Tapped a jeep (or a friend's ride): follow it, highlight its road only while it is riding
+                focusKey = $"V:{followed.Id}";
+                focusFollow = true;
+                if (followed.IsRiding) route = RoutePayload(followed.RouteName, "#2563EB");
             }
 
-            // Commuter Rent Status Banner & Rating Trigger
-            if (state.ActiveRental != null)
+            if (r != null)
             {
-                _isRentSearching = state.ActiveRental.Status == "SEARCHING";
-                var r = state.ActiveRental;
+                _isRentSearching = r.Status == "SEARCHING";
                 if (r.Status == "COMPLETED")
                 {
                     CommuterRentStatusBanner.IsVisible = false;
@@ -330,34 +383,8 @@ public partial class HomePage : ContentPage
                         "ARRIVED" => $"You have arrived at {r.DropoffLocation}!",
                         _ => ""
                     };
-
-                    if (!string.IsNullOrEmpty(r.DriverPlate))
-                    {
-                        var rentedVeh = state.Vehicles.FirstOrDefault(v => v.Plate == r.DriverPlate);
-                        if (rentedVeh != null)
-                        {
-                            followLat = rentedVeh.Lat;
-                            followLng = rentedVeh.Lng;
-                            if (r.Status == "ONGOING" || r.Status == "ARRIVED")
-                                moveUserDot = true;
-                            if (r.Status == "ACCEPTED")
-                            {
-                                roadRoute = new[] { new[] { rentedVeh.Lat, rentedVeh.Lng }, new[] { r.PickupLat, r.PickupLng }, new[] { r.DropoffLat, r.DropoffLng } };
-                                roadColor = "#2563EB";
-                            }
-                            else if (r.Status == "ONGOING")
-                            {
-                                roadRoute = new[] { new[] { rentedVeh.Lat, rentedVeh.Lng }, new[] { r.DropoffLat, r.DropoffLng } };
-                                roadColor = "#047857";
-                            }
-                        }
-                    }
-                    pins.Add(new
-                    {
-                        kind = "STOP", id = r.Id + 9000, lat = r.DropoffLat, lng = r.DropoffLng,
-                        emoji = "🏁", topText = r.DropoffLocation,
-                        labelColor = "#047857", borderColor = "#047857", zIndex = 400
-                    });
+                    pins.Add(MakePin($"D:{r.Id}", "STOP", r.Id + 9000, r.DropoffLat, r.DropoffLng, "🏁", r.DropoffLocation,
+                        labelColor: "#047857", borderColor: "#047857", z: 400));
                 }
             }
             else if (!_isRentSearching)
@@ -366,19 +393,82 @@ public partial class HomePage : ContentPage
             }
         }
 
-        var payloadJson = JsonSerializer.Serialize(new { pins, lockedPolyline = polyline, roadRoute, roadColor, followLat, followLng, moveUserDot });
+        object? focus = focusKey == null ? null : new { key = focusKey, follow = focusFollow, zoom = 16 };
+        var payloadJson = JsonSerializer.Serialize(new { pins, route, dot, focus });
         await EvalMapJsAsync($"renderLiveState({payloadJson})");
 
-        FriendsCollection.ItemsSource = state.Friends.Select(f =>
+        FriendsCollection.ItemsSource = state.FriendLocations.Select(f =>
             new FriendDisplayItem(
                 f.FriendName,
-                string.IsNullOrWhiteSpace(f.RidingVehiclePlate) ? "Offline" : $"Riding / Driving {f.RidingVehiclePlate}",
-                f.RidingVehiclePlate ?? "")
+                f.StatusText,
+                f.Plate ?? "",
+                f.VehicleId,
+                f.VehicleId == null ? "#94A3B8" : (f.Riding ? "#047857" : "#64748B"))
         ).ToList();
 
         UpdateSelectedCard();
         }
         catch { }
+    }
+
+    // ===== Driver bottom trip panel (passengers / route / km / standard fare) =====
+    private void UpdateDriverTripPanel(TripInfoDto? t)
+    {
+        if (t == null)
+        {
+            DriverTripPanel.IsVisible = false;
+            return;
+        }
+        DriverTripPanel.IsVisible = true;
+        bool rent = t.Mode == "RENT";
+        TripPanelTitle.Text = rent ? "🚗 RENT TRIP" : "🟢 ON RIDE";
+        TripPanelRouteLabel.Text = t.RouteName;
+        TripPassengersLabel.Text = rent ? $"{t.Passengers}" : $"{t.Passengers}/{t.Capacity}";
+        TripBoardedLabel.Text = rent ? "—" : $"{t.Boarded}";
+        TripKmLabel.Text = $"{t.KmToGo:0.0} km";
+        TripFareLabel.Text = $"₱{t.FarePerPax}";
+        TripEarningsLabel.Text = $"₱{t.EstimatedEarnings}";
+        TripPanelNoteLabel.Text = rent
+            ? "Fixed rent fare for the whole group"
+            : $"Standard fare ₱{t.FarePerPax}/pax × {t.Boarded} boarded";
+    }
+
+    // ===== "3 waiting boarded your jeep" notification =====
+    private async Task HandleBoardEventAsync(BoardEventDto? ev)
+    {
+        if (ev == null) return;
+        if (_lastBoardSeq < 0) { _lastBoardSeq = ev.Seq; return; }   // don't replay old events on first load
+        if (ev.Seq <= _lastBoardSeq) return;
+        _lastBoardSeq = ev.Seq;
+
+        int token = ++_boardNotifToken;
+        BoardNotifTitle.Text = ev.Count == 1 ? "1 passenger boarded!" : $"{ev.Count} passengers boarded!";
+        BoardNotifSub.Text = $"{ev.StopName}  •  +₱{ev.Earned}";
+        BoardNotifCard.IsVisible = true;
+        BoardNotifCard.Opacity = 0;
+        BoardNotifCard.TranslationY = -30;
+        await Task.WhenAll(
+            BoardNotifCard.FadeToAsync(1, 220, Easing.CubicOut),
+            BoardNotifCard.TranslateToAsync(0, 0, 320, Easing.SpringOut));
+        await Task.Delay(4200);
+        if (token != _boardNotifToken) return;                         // a newer one took over
+        await Task.WhenAll(
+            BoardNotifCard.FadeToAsync(0, 260, Easing.CubicIn),
+            BoardNotifCard.TranslateToAsync(0, -20, 260, Easing.CubicIn));
+        if (token == _boardNotifToken) BoardNotifCard.IsVisible = false;
+    }
+
+    private async Task ApplyAreaToMapAsync()
+    {
+        string area = AreaPicker.SelectedItem?.ToString() ?? "SM City Lipa";
+        if (LipaPlaces.TryGetValue(area, out var c))
+            await EvalMapJsAsync($"setUserLocation({c.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {c.Lng.ToString(System.Globalization.CultureInfo.InvariantCulture)})");
+    }
+
+    private void SetFollowChip(bool on)
+    {
+        UnlockCameraChip.IsVisible = on && !_isDriver;
+        DriverUnlockCameraChip.IsVisible = on && _isDriver;
     }
 
     private void OnMapWebViewNavigating(object? sender, WebNavigatingEventArgs e)
@@ -392,10 +482,11 @@ public partial class HomePage : ContentPage
         if (long.TryParse(query["id"], out long id))
         {
             _selectedId = id;
-            if (!_isDriver && _selectedKind == "VEHICLE")
+            if (_selectedKind == "VEHICLE" && !(_isDriver && _latestState?.Vehicles.Any(v => v.Id == id && string.Equals(v.Plate, _user.VehiclePlate, StringComparison.OrdinalIgnoreCase)) == true))
             {
                 _followingVehicleId = id;
-                UnlockCameraChip.IsVisible = true;
+                SetFollowChip(true);
+                _ = EvalMapJsAsync("resumeFollow()");
                 if (_latestState != null) _ = PushStateToMapAsync(_latestState);
             }
             UpdateSelectedCard();
@@ -405,7 +496,7 @@ public partial class HomePage : ContentPage
     private void OnUnlockCameraTapped(object? sender, TappedEventArgs e)
     {
         _followingVehicleId = null;
-        UnlockCameraChip.IsVisible = false;
+        SetFollowChip(false);
         if (_latestState != null) _ = PushStateToMapAsync(_latestState);
     }
 
@@ -444,14 +535,14 @@ public partial class HomePage : ContentPage
             var v = _latestState.Vehicles.FirstOrDefault(x => x.Id == _selectedId);
             if (v == null) return;
             bool full = v.Passengers >= v.Capacity;
-            var friend = _latestState.Friends.FirstOrDefault(f => string.Equals(f.RidingVehiclePlate, v.Plate, StringComparison.OrdinalIgnoreCase));
+            var friend = _latestState.FriendLocations.FirstOrDefault(f => string.Equals(f.Plate, v.Plate, StringComparison.OrdinalIgnoreCase));
             SelectedDetailCard.IsVisible = true;
             DetailTitleLabel.Text = $"{v.Label} • {v.Plate}";
             DetailSubtitleLabel.Text = $"Fixed Route: {v.RouteName}";
             DetailRightBadge.Text = full ? "FULL" : $"{v.Capacity - v.Passengers} seats left";
             DetailRightBadge.TextColor = full ? Color.FromArgb("#DC2626") : Color.FromArgb("#047857");
             DetailBottomLeft.Text = $"Occupancy: {v.Passengers}/{v.Capacity}";
-            DetailBottomRight.Text = friend != null ? $"👋 {friend.FriendName} aboard" : "";
+            DetailBottomRight.Text = friend != null ? $"👋 {friend.FriendName} • {(v.IsRiding ? "riding" : "parked")}" : (v.IsRiding ? "🟢 On ride" : "⚪ Parked");
         }
     }
 
@@ -459,6 +550,7 @@ public partial class HomePage : ContentPage
     {
         if (string.IsNullOrWhiteSpace(_user.VehiclePlate)) return;
         _driverIsRiding = !_driverIsRiding;
+        _rideLockUntil = DateTime.UtcNow.AddSeconds(4);
         UpdateRideButtonUI();
         await _api.ToggleDriverRideAsync(_user.VehiclePlate, _driverIsRiding);
         var state = await _api.GetLiveStateAsync(_user.Email ?? "", _user.VehicleType);
@@ -651,8 +743,7 @@ public partial class HomePage : ContentPage
         CommuterFilterLabel.Text = $"{vehicleType} • {(_activeRoute == "ALL" ? "All Routes" : _activeRoute)}";
         TripSetupOverlay.IsVisible = false;
 
-        if (LipaPlaces.TryGetValue(area, out var coords))
-            await EvalMapJsAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
+        await ApplyAreaToMapAsync();
 
         if (_latestState != null) await PushStateToMapAsync(_latestState);
     }
@@ -661,13 +752,15 @@ public partial class HomePage : ContentPage
     private async void OnZoomOutTapped(object? sender, TappedEventArgs e) => await EvalMapJsAsync("zoomBy(-1)");
     private async void OnRecenterTapped(object? sender, TappedEventArgs e)
     {
-        _followingVehicleId = null;
-        UnlockCameraChip.IsVisible = false;
-        string area = CommuterLocationLabel.Text;
-        if (LipaPlaces.TryGetValue(area, out var coords))
-            await EvalMapJsAsync($"setUserLocation({coords.Lat}, {coords.Lng})");
-        else
-            await EvalMapJsAsync("setUserLocation(13.9546, 121.1634)");
+        bool busy = _followingVehicleId.HasValue
+            || (_latestState?.ActiveRental is { } r && (r.Status == "ACCEPTED" || r.Status == "ONGOING" || r.Status == "ARRIVED"))
+            || (_isDriver && _driverIsRiding);
+        if (busy || _isDriver)
+        {
+            await EvalMapJsAsync("resumeFollow()");   // jump back to the followed vehicle / driver and keep following
+            return;
+        }
+        await ApplyAreaToMapAsync();
     }
 
     private void OnNavMapTapped(object? sender, TappedEventArgs e) => SwitchBottomTab("MAP");
@@ -687,6 +780,22 @@ public partial class HomePage : ContentPage
     {
         btn.BackgroundColor = active ? Color.FromArgb("#0F2954") : Colors.White;
         btn.Stroke = active ? Color.FromArgb("#0F2954") : Color.FromArgb("#E2E8F0");
+    }
+
+    private async void OnFriendTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not long vehicleId)
+        {
+            await DisplayAlert("Friend offline", "This friend isn't on a vehicle right now.", "OK");
+            return;
+        }
+        _selectedKind = "VEHICLE";
+        _selectedId = vehicleId;
+        _followingVehicleId = vehicleId;
+        SetFollowChip(true);
+        SwitchBottomTab("MAP");
+        await EvalMapJsAsync("resumeFollow()");
+        if (_latestState != null) await PushStateToMapAsync(_latestState);
     }
 
     private async void OnAddFriendTapped(object? sender, TappedEventArgs e)

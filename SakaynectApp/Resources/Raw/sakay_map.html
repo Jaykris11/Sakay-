@@ -13,102 +13,193 @@
       font-family: 'Segoe UI', sans-serif; cursor: pointer;
     }
     .sakay-pin-label {
-      font-size: 10px; font-weight: 800; color: #0F2954;
+      font-size: 10px; font-weight: 800; color: #0F2954; text-align: center;
       text-shadow: 0 1px 2px #fff, 0 -1px 2px #fff, 1px 0 2px #fff, -1px 0 2px #fff;
       white-space: nowrap; margin-bottom: 2px;
     }
+    .sakay-pin-sub { font-size: 9px; font-weight: 700; margin-bottom: 1px; white-space: nowrap;
+      text-shadow: 0 1px 2px #fff, 0 -1px 2px #fff, 1px 0 2px #fff, -1px 0 2px #fff; }
     .sakay-pin-circle {
       width: 38px; height: 38px; border-radius: 9999px; background: #fff;
       border: 2.5px solid #0F2954; box-shadow: 0 4px 10px rgba(15,41,84,0.25);
-      display: flex; align-items: center; justify-content: center; font-size: 17px;
+      display: flex; align-items: center; justify-content: center; font-size: 17px; position: relative;
     }
+    .sakay-pin-circle.riding { box-shadow: 0 0 0 4px rgba(4,120,87,0.35), 0 4px 10px rgba(15,41,84,0.25); }
+    .sakay-pin-circle.parked { opacity: 0.8; }
+    .sakay-pin-circle.selected { box-shadow: 0 0 0 4px rgba(37,99,235,0.45), 0 4px 10px rgba(15,41,84,0.25); }
+    .sakay-badge {
+      position: absolute; right: -6px; top: -6px; width: 16px; height: 16px; border-radius: 9999px;
+      background: #7C3AED; color: #fff; font-size: 9px; display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid #fff;
+    }
+    /* Blue "my device" dot with pulse */
+    .me-dot { position: relative; width: 18px; height: 18px; transform: translate(-50%, -50%); }
+    .me-dot::before {
+      content: ''; position: absolute; inset: 0; border-radius: 9999px; background: #2563EB;
+      border: 3px solid #fff; box-shadow: 0 1px 6px rgba(37,99,235,0.7); box-sizing: border-box;
+    }
+    .me-dot::after {
+      content: ''; position: absolute; inset: -10px; border-radius: 9999px; background: rgba(37,99,235,0.28);
+      animation: pulse 1.8s ease-out infinite;
+    }
+    @keyframes pulse { 0% { transform: scale(0.35); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
   </style>
 </head>
 <body>
   <div id="map"></div>
   <script>
-    // Centered on Lipa City, Batangas between SM City Lipa & Robinsons Place Lipa
     const map = L.map('map', { zoomControl: false, attributionControl: true, maxZoom: 17, minZoom: 11 }).setView([13.9490, 121.1565], 14);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 17,
-      attribution: '© Esri, OpenStreetMap'
+      maxZoom: 17, attribution: '© Esri, OpenStreetMap'
     }).addTo(map);
 
-    let markersLayer = L.layerGroup().addTo(map);
-    let routeLayer = L.layerGroup().addTo(map);
-    let userMarker = null;
-    let lastRoadKey = '';
-    let cachedRoadCoords = null;
+    const routeLayer = L.layerGroup().addTo(map);
+    const markerLayer = L.layerGroup().addTo(map);
+
+    const registry = {};          // key -> { marker, html, raf }
+    let baseDot = null;           // commuter's chosen area (used when nothing else moves the dot)
+    let focus = null;             // { key, follow, zoom }
+    let followPaused = false;     // set when the user drags the map; resumed by recenter / new target
+    let lastFocusKey = null;
+    let drawnRouteKey = null;
+    const GLIDE_MS = 3800;        // a bit under the 4s poll so motion looks continuous
+
+    map.on('dragstart', () => { followPaused = true; });
+
+    function zoomBy(delta) { map.setZoom(map.getZoom() + delta); }
+
+    function applyFollow(entryKey, latlng) {
+      if (focus && focus.follow && !followPaused && focus.key === entryKey) {
+        map.setView(latlng, map.getZoom(), { animate: false });
+      }
+    }
+
+    function glide(key, entry, lat, lng, instant) {
+      if (entry.raf) cancelAnimationFrame(entry.raf);
+      const from = entry.marker.getLatLng();
+      if (instant || (Math.abs(from.lat - lat) < 1e-7 && Math.abs(from.lng - lng) < 1e-7)) {
+        entry.marker.setLatLng([lat, lng]);
+        applyFollow(key, L.latLng(lat, lng));
+        return;
+      }
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / GLIDE_MS);
+        const la = from.lat + (lat - from.lat) * k;
+        const ln = from.lng + (lng - from.lng) * k;
+        entry.marker.setLatLng([la, ln]);
+        applyFollow(key, L.latLng(la, ln));
+        if (k < 1) entry.raf = requestAnimationFrame(step);
+      };
+      entry.raf = requestAnimationFrame(step);
+    }
+
+    function upsertMarker(key, lat, lng, html, z, onClick) {
+      let e = registry[key];
+      if (!e) {
+        const marker = L.marker([lat, lng], {
+          icon: L.divIcon({ className: '', html, iconSize: [0, 0] }),
+          zIndexOffset: z || 0, keyboard: false
+        }).addTo(markerLayer);
+        if (onClick) marker.on('click', onClick);
+        e = registry[key] = { marker, html, raf: null };
+        applyFollow(key, L.latLng(lat, lng));
+      } else {
+        if (e.html !== html) {
+          e.marker.setIcon(L.divIcon({ className: '', html, iconSize: [0, 0] }));
+          e.html = html;
+        }
+        e.marker.setZIndexOffset(z || 0);
+        glide(key, e, lat, lng, false);
+      }
+    }
+
+    function pinHtml(p) {
+      const cls = ['sakay-pin-circle', p.state || '', p.selected ? 'selected' : ''].join(' ');
+      const badge = p.badge ? `<div class="sakay-badge">${p.badge}</div>` : '';
+      const sub = p.subText ? `<div class="sakay-pin-sub" style="color:${p.subColor || '#475569'}">${p.subText}</div>` : '';
+      return `<div class="sakay-pin">
+        <div class="sakay-pin-label" style="color:${p.labelColor || '#0F2954'}">${p.topText || ''}</div>${sub}
+        <div class="${cls}" style="border-color:${p.borderColor || '#0F2954'}">${p.emoji}${badge}</div>
+      </div>`;
+    }
 
     function setUserLocation(lat, lng) {
-      if (userMarker) map.removeLayer(userMarker);
-      userMarker = L.circleMarker([lat, lng], {
-        radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563EB', fillOpacity: 1
-      }).addTo(map);
+      baseDot = { lat, lng };
+      followPaused = false;
+      focus = { key: 'DOT', follow: false, zoom: 15 };
+      lastFocusKey = 'DOT:' + lat + ',' + lng;
+      upsertMarker('DOT', lat, lng, '<div class="me-dot"></div>', 900, null);
       map.setView([lat, lng], 15, { animate: true });
     }
 
-    function zoomBy(delta) {
-      map.setZoom(map.getZoom() + delta);
-    }
-
-    async function drawRoadRoute(waypoints, color, dashed) {
-      if (!waypoints || waypoints.length < 2) return;
-      const key = waypoints.map(p => p[0].toFixed(4) + ',' + p[1].toFixed(4)).join('|');
-      if (key === lastRoadKey && cachedRoadCoords) {
-        L.polyline(cachedRoadCoords, { color, weight: 6, dashArray: dashed ? '10, 8' : null, opacity: 0.9 }).addTo(routeLayer);
-        return;
+    // Re-center on whatever the camera is following and resume following after a manual drag
+    function resumeFollow() {
+      followPaused = false;
+      if (focus && registry[focus.key]) {
+        map.setView(registry[focus.key].marker.getLatLng(), Math.max(map.getZoom(), focus.zoom || 15), { animate: true });
+      } else if (baseDot) {
+        map.setView([baseDot.lat, baseDot.lng], 15, { animate: true });
       }
-      try {
-        const coordsParam = waypoints.map(p => `${p[1]},${p[0]}`).join(';');
-        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson`);
-        const data = await res.json();
-        if (data.routes && data.routes.length > 0) {
-          cachedRoadCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
-          lastRoadKey = key;
-          L.polyline(cachedRoadCoords, { color, weight: 6, dashArray: dashed ? '10, 8' : null, opacity: 0.9 }).addTo(routeLayer);
-          return;
-        }
-      } catch (e) {}
-      L.polyline(waypoints, { color, weight: 5, dashArray: dashed ? '10, 8' : null, opacity: 0.85 }).addTo(routeLayer);
     }
 
-    async function renderLiveState(payload) {
-      markersLayer.clearLayers();
+    function drawRoute(route) {
+      const key = route ? route.key : null;
+      if (key === drawnRouteKey) return;       // unchanged -> leave it alone (no flicker)
       routeLayer.clearLayers();
+      drawnRouteKey = key;
+      if (!route || !route.pts || route.pts.length < 2) return;
+      const color = route.color || '#2563EB';
+      // glow + white casing + colored road highlight
+      L.polyline(route.pts, { color, weight: 16, opacity: 0.22, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+      L.polyline(route.pts, { color: '#ffffff', weight: 9, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+      L.polyline(route.pts, { color, weight: 5.5, opacity: 1, lineCap: 'round', lineJoin: 'round',
+        dashArray: route.dashed ? '10, 8' : null }).addTo(routeLayer);
+    }
 
-      if (payload.lockedPolyline && payload.lockedPolyline.length > 1) {
-        L.polyline(payload.lockedPolyline, {
-          color: '#2563EB', weight: 5, dashArray: '10, 8', opacity: 0.88
-        }).addTo(routeLayer);
-      }
+    function renderLiveState(payload) {
+      try {
+        drawRoute(payload.route || null);
 
-      if (payload.roadRoute && payload.roadRoute.length > 1) {
-        await drawRoadRoute(payload.roadRoute, payload.roadColor || '#2563EB', false);
-      }
+        const seen = new Set();
 
-      (payload.pins || []).forEach(p => {
-        const iconHtml = `
-          <div class="sakay-pin" onclick="window.location.href='sakay://select?kind=${p.kind}&id=${p.id}'">
-            <div class="sakay-pin-label" style="color:${p.labelColor || '#0F2954'}">${p.topText}</div>
-            <div class="sakay-pin-circle" style="border-color:${p.borderColor || '#0F2954'}">${p.emoji}</div>
-          </div>`;
-        const divIcon = L.divIcon({ className: '', html: iconHtml, iconSize: [0, 0] });
-        L.marker([p.lat, p.lng], { icon: divIcon, zIndexOffset: p.zIndex || 0 }).addTo(markersLayer);
-      });
-
-      if (payload.moveUserDot && payload.followLat != null && payload.followLng != null) {
-        if (userMarker) userMarker.setLatLng([payload.followLat, payload.followLng]);
-        else {
-          userMarker = L.circleMarker([payload.followLat, payload.followLng], {
-            radius: 8, color: '#ffffff', weight: 3, fillColor: '#2563EB', fillOpacity: 1
-          }).addTo(map);
+        // blue dot ("my device")
+        const dot = payload.dot || baseDot;
+        if (dot) {
+          seen.add('DOT');
+          upsertMarker('DOT', dot.lat, dot.lng, '<div class="me-dot"></div>', 900, null);
         }
-      }
 
-      if (payload.followLat != null && payload.followLng != null) {
-        map.setView([payload.followLat, payload.followLng], Math.min(16, Math.max(map.getZoom(), 15)), { animate: true, duration: 0.7 });
-      }
+        (payload.pins || []).forEach(p => {
+          seen.add(p.key);
+          const onClick = () => { window.location.href = `sakay://select?kind=${p.kind}&id=${p.id}`; };
+          upsertMarker(p.key, p.lat, p.lng, pinHtml(p), p.zIndex || 0, onClick);
+        });
+
+        Object.keys(registry).forEach(k => {
+          if (!seen.has(k)) {
+            if (registry[k].raf) cancelAnimationFrame(registry[k].raf);
+            markerLayer.removeLayer(registry[k].marker);
+            delete registry[k];
+          }
+        });
+
+        // camera
+        if (payload.focus) {
+          const f = payload.focus;
+          const changed = f.key + ':' + (f.follow ? 1 : 0) !== lastFocusKey;
+          focus = f;
+          if (changed) {
+            lastFocusKey = f.key + ':' + (f.follow ? 1 : 0);
+            followPaused = false;
+            const e = registry[f.key];
+            if (e) map.setView(e.marker.getLatLng(), f.zoom || 16, { animate: true });
+          }
+        } else if (focus && focus.follow) {
+          focus = { key: 'DOT', follow: false, zoom: 15 };
+          lastFocusKey = null;
+        }
+      } catch (err) { /* never break the poll loop */ }
     }
   </script>
 </body>

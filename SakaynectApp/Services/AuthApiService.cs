@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SakaynectApp.Services;
 
@@ -42,7 +43,7 @@ public record VehicleDto(
     double Lat,
     double Lng,
     int WaypointIndex,
-    bool IsRiding,
+    [property: JsonPropertyName("riding")] bool IsRiding,
     bool AvailableForRent,
     string DirectionText
 );
@@ -98,14 +99,46 @@ public record RentalDto(
     int? Rating
 );
 
+public record FriendLocationDto(
+    string FriendName,
+    string FriendEmail,
+    string Role,
+    string? Plate,
+    long? VehicleId,
+    string? VehicleType,
+    string? Label,
+    double? Lat,
+    double? Lng,
+    bool Riding,
+    string StatusText
+);
+
+public record TripInfoDto(
+    string Mode,
+    bool Riding,
+    string RouteName,
+    string VehicleType,
+    int Passengers,
+    int Capacity,
+    int Boarded,
+    double KmToGo,
+    double RouteKm,
+    int FarePerPax,
+    int EstimatedEarnings
+);
+
+public record BoardEventDto(int Seq, string StopName, int Count, int Earned);
+
 public record TransitStateResponse(
     List<VehicleDto> Vehicles,
     List<TodaDto> Todas,
     List<RouteStopDto> Stops,
-    List<FriendshipDto> Friends,
-    Dictionary<string, double[][]> RouteWaypoints,
+    List<FriendLocationDto> FriendLocations,
     RentalDto? ActiveRental,
-    RentalDto? PendingRentRequest
+    RentalDto? PendingRentRequest,
+    TripInfoDto? TripInfo,
+    BoardEventDto? BoardEvent,
+    double[][]? ActiveRoutePath
 );
 
 public class AuthApiService
@@ -173,6 +206,15 @@ public class AuthApiService
         {
             return null;
         }
+    }
+
+    public async Task<Dictionary<string, double[][]>?> GetRoutesAsync()
+    {
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<Dictionary<string, double[][]>>("/api/transit/routes", JsonOptions);
+        }
+        catch { return null; }
     }
 
     public async Task<bool> UpdateDriverOccupancyAsync(string plate, int passengers)

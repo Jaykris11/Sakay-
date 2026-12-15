@@ -2,7 +2,11 @@ package com.sakaynect.controller;
 
 import com.sakaynect.model.*;
 import com.sakaynect.repository.*;
+import com.sakaynect.service.FareCalculator;
+import com.sakaynect.service.PathUtil;
+import com.sakaynect.service.RoadRouteService;
 import com.sakaynect.service.SimulationService;
+import com.sakaynect.service.TripTracker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,28 +23,51 @@ public class TransitController {
     private final RouteStopRepository stopRepository;
     private final FriendshipRepository friendshipRepository;
     private final RentalRepository rentalRepository;
+    private final SimulationService simulationService;
+    private final RoadRouteService roads;
+    private final TripTracker tracker;
 
     public TransitController(
             VehicleRepository vehicleRepository,
             TodaRepository todaRepository,
             RouteStopRepository stopRepository,
             FriendshipRepository friendshipRepository,
-            RentalRepository rentalRepository) {
+            RentalRepository rentalRepository,
+            SimulationService simulationService,
+            RoadRouteService roads,
+            TripTracker tracker) {
         this.vehicleRepository = vehicleRepository;
         this.todaRepository = todaRepository;
         this.stopRepository = stopRepository;
         this.friendshipRepository = friendshipRepository;
         this.rentalRepository = rentalRepository;
+        this.simulationService = simulationService;
+        this.roads = roads;
+        this.tracker = tracker;
     }
+
+    public record FriendLocation(
+            String friendName, String friendEmail, String role,
+            String plate, Long vehicleId, String vehicleType, String label,
+            Double lat, Double lng, boolean riding, String statusText) {}
+
+    public record TripInfo(
+            String mode, boolean riding, String routeName, String vehicleType,
+            int passengers, int capacity, int boarded,
+            double kmToGo, double routeKm, int farePerPax, int estimatedEarnings) {}
+
+    public record BoardEvent(int seq, String stopName, int count, int earned) {}
 
     public record TransitStateResponse(
             List<Vehicle> vehicles,
             List<Toda> todas,
             List<RouteStop> stops,
-            List<Friendship> friends,
-            Map<String, double[][]> routeWaypoints,
+            List<FriendLocation> friendLocations,
             Rental activeRental,
-            Rental pendingRentRequest
+            Rental pendingRentRequest,
+            TripInfo tripInfo,
+            BoardEvent boardEvent,
+            double[][] activeRoutePath
     ) {}
 
     public record OccupancyRequest(String plate, int passengers) {}
@@ -64,15 +91,55 @@ public class TransitController {
     public record RentIdRequest(long rentalId) {}
     public record RentRateRequest(long rentalId, int rating) {}
 
+    @GetMapping("/routes")
+    public Map<String, double[][]> getRoutes() {
+        return roads.allRoutes();
+    }
+
+    private Vehicle findDriverVehicle(List<Vehicle> vehicles, String email) {
+        return vehicles.stream()
+                .filter(v -> v.getDriverEmail() != null && v.getDriverEmail().equalsIgnoreCase(email))
+                .findFirst().orElse(null);
+    }
+
+    private FriendLocation toFriendLocation(Friendship f, List<Vehicle> vehicles) {
+        boolean driver = "DRIVER".equalsIgnoreCase(f.getRole());
+        Vehicle v = null;
+        if (driver) {
+            v = findDriverVehicle(vehicles, f.getFriendEmail());
+        }
+        if (v == null && f.getRidingVehiclePlate() != null) {
+            String plate = f.getRidingVehiclePlate();
+            v = vehicles.stream().filter(x -> x.getPlate().equalsIgnoreCase(plate)).findFirst().orElse(null);
+        }
+        // A commuter friend is only "aboard" while that vehicle is actually out on a ride
+        if (!driver && v != null && !v.isRiding()) v = null;
+
+        if (v == null) {
+            return new FriendLocation(f.getFriendName(), f.getFriendEmail(), f.getRole(),
+                    null, null, null, null, null, null, false, "Offline");
+        }
+        String status = driver
+                ? (v.isRiding() ? "Driving " + v.getPlate() + " (on ride)" : "Parked " + v.getPlate() + " (not riding)")
+                : "Riding " + v.getPlate();
+        return new FriendLocation(f.getFriendName(), f.getFriendEmail(), f.getRole(),
+                v.getPlate(), v.getId(), v.getVehicleType(), v.getLabel(),
+                v.getLat(), v.getLng(), v.isRiding(), status);
+    }
+
     @GetMapping("/state")
     public TransitStateResponse getLiveState(
             @RequestParam(required = false, defaultValue = "") String email,
             @RequestParam(required = false, defaultValue = "") String vehicleType) {
 
         String cleanEmail = email.trim();
-        List<Friendship> friends = cleanEmail.isBlank()
+        List<Vehicle> vehicles = vehicleRepository.findAll();
+        List<RouteStop> stops = stopRepository.findAll();
+
+        List<FriendLocation> friendLocations = cleanEmail.isBlank()
                 ? List.of()
-                : friendshipRepository.findByUserEmailIgnoreCase(cleanEmail);
+                : friendshipRepository.findByUserEmailIgnoreCase(cleanEmail).stream()
+                        .map(f -> toFriendLocation(f, vehicles)).toList();
 
         List<String> activeStatuses = List.of("SEARCHING", "ACCEPTED", "ONGOING", "ARRIVED", "COMPLETED");
         Rental activeRental = null;
@@ -91,15 +158,54 @@ public class TransitController {
                     .orElse(null);
         }
 
+        // Road path of the active rental leg (vehicle -> pickup / drop-off), for highlighting
+        double[][] activeRoutePath = null;
+        Vehicle rentedVehicle = null;
+        if (activeRental != null && activeRental.getDriverPlate() != null
+                && ("ACCEPTED".equals(activeRental.getStatus()) || "ONGOING".equals(activeRental.getStatus()))) {
+            String plate = activeRental.getDriverPlate();
+            rentedVehicle = vehicles.stream().filter(x -> x.getPlate().equalsIgnoreCase(plate)).findFirst().orElse(null);
+            if (rentedVehicle != null) {
+                activeRoutePath = simulationService.remainingRentalPath(activeRental, rentedVehicle.getLat(), rentedVehicle.getLng());
+            }
+        }
+
+        // Driver-only info: bottom trip panel + "3 waiting boarded your jeep" notification
+        TripInfo tripInfo = null;
+        BoardEvent boardEvent = null;
+        Vehicle mine = cleanEmail.isBlank() ? null : findDriverVehicle(vehicles, cleanEmail);
+        if (mine != null) {
+            TripTracker.Stats st = tracker.get(mine.getPlate());
+            double[][] pts = roads.getRoute(mine.getRouteName());
+            double lapKm = PathUtil.lengthMeters(pts) / 1000.0;
+            double oneWayKm = Math.max(0.5, lapKm / 2.0);
+            int farePerPax = FareCalculator.perPassenger(mine.getVehicleType(), oneWayKm);
+
+            boolean renting = activeRental != null
+                    && mine.getPlate().equalsIgnoreCase(activeRental.getDriverPlate())
+                    && !"COMPLETED".equals(activeRental.getStatus());
+            if (renting) {
+                double kmToGo = activeRoutePath != null ? PathUtil.lengthMeters(activeRoutePath) / 1000.0 : 0;
+                tripInfo = new TripInfo("RENT", true,
+                        activeRental.getPickupLocation() + " → " + activeRental.getDropoffLocation(),
+                        mine.getVehicleType(), activeRental.getPassengerCount(), mine.getCapacity(),
+                        activeRental.getPassengerCount(), kmToGo, 0,
+                        activeRental.getFareAmount() / Math.max(1, activeRental.getPassengerCount()),
+                        activeRental.getFareAmount());
+            } else if (mine.isRiding()) {
+                double kmToGo = PathUtil.remainingMeters(pts, mine.getWaypointIndex(), mine.getLat(), mine.getLng(), false) / 1000.0;
+                tripInfo = new TripInfo("ROUTE", true, mine.getRouteName(), mine.getVehicleType(),
+                        mine.getPassengers(), mine.getCapacity(), st.boarded,
+                        kmToGo, oneWayKm, farePerPax, st.boarded * farePerPax);
+            }
+            if (st.eventSeq > 0) {
+                boardEvent = new BoardEvent(st.eventSeq, st.eventStop, st.eventCount, st.eventCount * farePerPax);
+            }
+        }
+
         return new TransitStateResponse(
-                vehicleRepository.findAll(),
-                todaRepository.findAll(),
-                stopRepository.findAll(),
-                friends,
-                SimulationService.ROUTE_WAYPOINTS,
-                activeRental,
-                pendingRentRequest
-        );
+                vehicles, todaRepository.findAll(), stops, friendLocations,
+                activeRental, pendingRentRequest, tripInfo, boardEvent, activeRoutePath);
     }
 
     @PostMapping("/driver/occupancy")
@@ -107,7 +213,10 @@ public class TransitController {
         synchronized (SimulationService.SIM_LOCK) {
             return vehicleRepository.findByPlateIgnoreCase(req.plate())
                     .map(v -> {
-                        v.setPassengers(Math.max(0, Math.min(v.getCapacity(), req.passengers())));
+                        int before = v.getPassengers();
+                        int after = Math.max(0, Math.min(v.getCapacity(), req.passengers()));
+                        v.setPassengers(after);
+                        if (v.isRiding() && after > before) tracker.addBoarded(v.getPlate(), after - before, "Picked up on the road");
                         return ResponseEntity.ok(vehicleRepository.save(v));
                     })
                     .orElse(ResponseEntity.notFound().build());
@@ -120,6 +229,7 @@ public class TransitController {
             return vehicleRepository.findByPlateIgnoreCase(req.plate())
                     .map(v -> {
                         v.setRiding(req.isRiding());
+                        if (req.isRiding()) tracker.startRide(v.getPlate()); else tracker.stopRide(v.getPlate());
                         return ResponseEntity.ok(vehicleRepository.save(v));
                     })
                     .orElse(ResponseEntity.notFound().build());
@@ -207,7 +317,12 @@ public class TransitController {
                 ? req.friendName().trim().toLowerCase().replace(" ", ".") + "@sakay.ph"
                 : req.friendEmail().trim().toLowerCase());
         f.setRole("DRIVER".equalsIgnoreCase(req.role()) ? "DRIVER" : "COMMUTER");
-        f.setRidingVehiclePlate("DRIVER".equalsIgnoreCase(f.getRole()) ? "JEP-301" : "TRI-101");
+        String friendMail = f.getFriendEmail();
+        f.setRidingVehiclePlate("DRIVER".equalsIgnoreCase(f.getRole())
+                ? vehicleRepository.findAll().stream()
+                        .filter(v -> v.getDriverEmail() != null && v.getDriverEmail().equalsIgnoreCase(friendMail))
+                        .map(Vehicle::getPlate).findFirst().orElse(null)
+                : null);
         return ResponseEntity.ok(friendshipRepository.save(f));
     }
 }

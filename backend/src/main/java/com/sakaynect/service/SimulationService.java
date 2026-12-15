@@ -11,9 +11,13 @@ import com.sakaynect.repository.VehicleRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 @Service
 public class SimulationService {
@@ -22,7 +26,20 @@ public class SimulationService {
     private final TodaRepository todaRepository;
     private final RouteStopRepository stopRepository;
     private final RentalRepository rentalRepository;
+    private final RoadRouteService roads;
+    private final TripTracker tracker;
     private final Random random = new Random();
+
+    private static final double TICK_SECONDS = 4.0;
+    private static final double BOARD_RADIUS_METERS = 90.0;
+
+    /** Follows an OSRM road path for a rental leg (pickup or drop-off). */
+    private static class Follower {
+        double[][] pts;
+        int idx = 0;
+        boolean done = false;
+    }
+    private final Map<String, Follower> followers = new HashMap<>();
 
     public static final Object SIM_LOCK = new Object();
 
@@ -49,72 +66,152 @@ public class SimulationService {
             VehicleRepository vehicleRepository,
             TodaRepository todaRepository,
             RouteStopRepository stopRepository,
-            RentalRepository rentalRepository) {
+            RentalRepository rentalRepository,
+            RoadRouteService roads,
+            TripTracker tracker) {
         this.vehicleRepository = vehicleRepository;
         this.todaRepository = todaRepository;
         this.stopRepository = stopRepository;
         this.rentalRepository = rentalRepository;
+        this.roads = roads;
+        this.tracker = tracker;
     }
 
-    // 4-second simulation tick (3-5s cadence to reduce message frequency)
+    private static double speedMps(String type) {
+        if ("BUS".equalsIgnoreCase(type)) return 12.0;
+        if ("TRICYCLE".equalsIgnoreCase(type)) return 9.0;
+        return 10.0;
+    }
+
+    /** Moves the vehicle along pts by `meters`. Returns {newIndex, wrappedFlag}. */
+    private int[] step(Vehicle v, double[][] pts, int idx, double meters, boolean loop) {
+        int wrapped = 0;
+        for (int guard = 0; guard < 800 && meters > 0; guard++) {
+            int next = idx + 1;
+            if (next >= pts.length) {
+                if (!loop) break;
+                next = 0;
+            }
+            double d = PathUtil.meters(v.getLat(), v.getLng(), pts[next][0], pts[next][1]);
+            if (d <= meters) {
+                v.setLat(pts[next][0]);
+                v.setLng(pts[next][1]);
+                idx = next;
+                meters -= d;
+                if (next == 0) wrapped = 1;
+            } else {
+                double f = meters / d;
+                v.setLat(v.getLat() + (pts[next][0] - v.getLat()) * f);
+                v.setLng(v.getLng() + (pts[next][1] - v.getLng()) * f);
+                meters = 0;
+            }
+        }
+        return new int[] { idx, wrapped };
+    }
+
+    /** Remaining road path (starting at the vehicle) for an active rental leg, or null. */
+    public double[][] remainingRentalPath(Rental r, double lat, double lng) {
+        synchronized (SIM_LOCK) {
+            Follower f = followers.get(r.getId() + ":" + r.getStatus());
+            if (f == null) return null;
+            List<double[]> out = new ArrayList<>();
+            out.add(new double[] { lat, lng });
+            for (int i = f.idx + 1; i < f.pts.length; i++) out.add(f.pts[i]);
+            return out.toArray(new double[0][]);
+        }
+    }
+
+    // 4-second simulation tick
     @Scheduled(fixedRate = 4000)
     public void tickSimulation() {
         synchronized (SIM_LOCK) {
         List<Vehicle> vehicles = vehicleRepository.findAll();
+        List<RouteStop> stops = stopRepository.findAll();
         List<Rental> activeRentals = rentalRepository.findAll().stream()
                 .filter(r -> "ACCEPTED".equals(r.getStatus()) || "ONGOING".equals(r.getStatus()))
                 .toList();
 
+        Set<String> liveKeys = new HashSet<>();
+        for (Rental r : activeRentals) liveKeys.add(r.getId() + ":" + r.getStatus());
+        followers.keySet().removeIf(k -> !liveKeys.contains(k));
+
         for (Vehicle v : vehicles) {
-            // Check if this vehicle is currently fulfilling a rental
+            TripTracker.Stats st = tracker.get(v.getPlate());
+            double meters = speedMps(v.getVehicleType()) * TICK_SECONDS;
+
             Rental rental = activeRentals.stream()
                     .filter(r -> v.getPlate().equalsIgnoreCase(r.getDriverPlate()))
                     .findFirst()
                     .orElse(null);
 
+            // ---- Rental: follow the OSRM road to pickup, then to drop-off ----
             if (rental != null) {
-                double targetLat = "ACCEPTED".equals(rental.getStatus()) ? rental.getPickupLat() : rental.getDropoffLat();
-                double targetLng = "ACCEPTED".equals(rental.getStatus()) ? rental.getPickupLng() : rental.getDropoffLng();
-                double dLat = targetLat - v.getLat();
-                double dLng = targetLng - v.getLng();
-
-                if (Math.hypot(dLat, dLng) < 0.0014) {
-                    v.setLat(targetLat);
-                    v.setLng(targetLng);
-                    if ("ONGOING".equals(rental.getStatus())) {
-                        rental.setStatus("ARRIVED");
-                        rentalRepository.save(rental);
-                    }
-                } else {
-                    v.setLat(v.getLat() + dLat * 0.45);
-                    v.setLng(v.getLng() + dLng * 0.45);
+                st.wasRenting = true;
+                boolean accepted = "ACCEPTED".equals(rental.getStatus());
+                double tLat = accepted ? rental.getPickupLat() : rental.getDropoffLat();
+                double tLng = accepted ? rental.getPickupLng() : rental.getDropoffLng();
+                String key = rental.getId() + ":" + rental.getStatus();
+                Follower f = followers.get(key);
+                if (f == null) {
+                    f = new Follower();
+                    f.pts = roads.fetchPath(new double[] { v.getLat(), v.getLng() }, new double[] { tLat, tLng });
+                    followers.put(key, f);
+                }
+                if (!f.done) {
+                    int[] r = step(v, f.pts, f.idx, meters, false);
+                    f.idx = r[0];
+                    if (f.idx >= f.pts.length - 1) f.done = true;
+                }
+                if (f.done && "ONGOING".equals(rental.getStatus())) {
+                    rental.setStatus("ARRIVED");
+                    rentalRepository.save(rental);
                 }
                 continue;
             }
-
-            // Standard TODA route movement (only when Driver has Start Ride active)
-            if (!v.isRiding()) continue;
-
-            double[][] pts = ROUTE_WAYPOINTS.get(v.getRouteName());
-            if (pts == null || pts.length == 0) continue;
-
-            int nextIdx = (v.getWaypointIndex() + 1) % pts.length;
-            double targetLat = pts[nextIdx][0];
-            double targetLng = pts[nextIdx][1];
-
-            double dLat = targetLat - v.getLat();
-            double dLng = targetLng - v.getLng();
-            if (Math.hypot(dLat, dLng) < 0.0012) {
-                v.setLat(targetLat);
-                v.setLng(targetLng);
-                v.setWaypointIndex(nextIdx);
-            } else {
-                v.setLat(v.getLat() + dLat * 0.40);
-                v.setLng(v.getLng() + dLng * 0.40);
+            if (st.wasRenting) {
+                st.wasRenting = false;
+                st.needsSnap = true;
             }
 
-            int delta = random.nextInt(3) - 1;
-            v.setPassengers(Math.max(0, Math.min(v.getCapacity(), v.getPassengers() + delta)));
+            // ---- Normal TODA route (only while the driver pressed Start Ride) ----
+            if (!v.isRiding()) continue;
+
+            double[][] pts = roads.getRoute(v.getRouteName());
+            int ver = roads.getVersion(v.getRouteName());
+            if (pts == null || pts.length < 2) continue;
+            if (st.needsSnap || st.routeVersion != ver || v.getWaypointIndex() >= pts.length) {
+                v.setWaypointIndex(PathUtil.nearestIndex(pts, v.getLat(), v.getLng()));
+                st.needsSnap = false;
+                st.routeVersion = ver;
+            }
+
+            int[] r = step(v, pts, v.getWaypointIndex(), meters, true);
+            v.setWaypointIndex(r[0]);
+
+            // Lap finished -> most passengers get off at the terminal
+            if (r[1] == 1 && v.getPassengers() > 0) {
+                v.setPassengers((int) Math.round(v.getPassengers() * (0.1 + random.nextDouble() * 0.3)));
+            } else if (v.getPassengers() > 0 && random.nextInt(4) == 0) {
+                v.setPassengers(v.getPassengers() - 1);
+            }
+
+            // Boarding: entering a stop's radius picks up everyone waiting (up to free seats)
+            for (RouteStop s : stops) {
+                if (!s.getRouteName().equals(v.getRouteName())) continue;
+                boolean inside = PathUtil.meters(v.getLat(), v.getLng(), s.getLat(), s.getLng()) <= BOARD_RADIUS_METERS;
+                if (inside) {
+                    if (st.insideStops.add(s.getId())) {
+                        int take = Math.min(s.getWaitingCount(), Math.max(0, v.getCapacity() - v.getPassengers()));
+                        if (take > 0) {
+                            v.setPassengers(v.getPassengers() + take);
+                            s.setWaitingCount(s.getWaitingCount() - take);
+                            tracker.addBoarded(v.getPlate(), take, s.getName());
+                        }
+                    }
+                } else {
+                    st.insideStops.remove(s.getId());
+                }
+            }
         }
         vehicleRepository.saveAll(vehicles);
 
@@ -136,11 +233,15 @@ public class SimulationService {
         }
         todaRepository.saveAll(todas);
 
-        List<RouteStop> stops = stopRepository.findAll();
+        // People keep arriving at stops (also refills a stop right after a jeep picked everyone up)
         for (RouteStop s : stops) {
-            if (random.nextInt(3) == 0) {
-                s.setWaitingCount(Math.max(1, Math.min(12, s.getWaitingCount() + (random.nextInt(3) - 1))));
+            int w = s.getWaitingCount();
+            if (w == 0) {
+                if (random.nextInt(3) == 0) w = 1 + random.nextInt(2);
+            } else if (random.nextInt(3) == 0) {
+                w = Math.max(0, Math.min(12, w + (random.nextInt(3) - 1)));
             }
+            s.setWaitingCount(w);
         }
         stopRepository.saveAll(stops);
         }
