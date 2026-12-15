@@ -1,6 +1,7 @@
--- Sakay! Full Supabase (PostgreSQL) Schema & Seed Data
+-- Sakay! Lipa City, Batangas Schema & Seed Data (with Rentals & Driver Ride Control)
 -- Run this in Supabase Dashboard -> SQL Editor -> New Query
 
+DROP TABLE IF EXISTS rentals CASCADE;
 DROP TABLE IF EXISTS friendships CASCADE;
 DROP TABLE IF EXISTS route_stops CASCADE;
 DROP TABLE IF EXISTS vehicles CASCADE;
@@ -47,6 +48,8 @@ CREATE TABLE vehicles (
     lat DOUBLE PRECISION NOT NULL,
     lng DOUBLE PRECISION NOT NULL,
     waypoint_index INT NOT NULL DEFAULT 0,
+    is_riding BOOLEAN NOT NULL DEFAULT TRUE,
+    available_for_rent BOOLEAN NOT NULL DEFAULT TRUE,
     direction_text VARCHAR(255) NOT NULL
 );
 
@@ -69,49 +72,67 @@ CREATE TABLE friendships (
     UNIQUE (user_email, friend_email)
 );
 
--- Seed TODAs & Terminals (Manila / Quezon City real coordinates)
+CREATE TABLE rentals (
+    id BIGSERIAL PRIMARY KEY,
+    commuter_email VARCHAR(150) NOT NULL,
+    commuter_name VARCHAR(120) NOT NULL,
+    vehicle_type VARCHAR(20) NOT NULL CHECK (vehicle_type IN ('TRICYCLE', 'JEEPNEY', 'BUS')),
+    passenger_count INT NOT NULL,
+    pickup_location VARCHAR(150) NOT NULL,
+    pickup_lat DOUBLE PRECISION NOT NULL,
+    pickup_lng DOUBLE PRECISION NOT NULL,
+    dropoff_location VARCHAR(150) NOT NULL,
+    dropoff_lat DOUBLE PRECISION NOT NULL,
+    dropoff_lng DOUBLE PRECISION NOT NULL,
+    fare_amount INT NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('SEARCHING', 'ACCEPTED', 'ONGOING', 'ARRIVED', 'COMPLETED', 'DECLINED')),
+    driver_email VARCHAR(150),
+    driver_plate VARCHAR(30),
+    rating INT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Seed Lipa City TODAs & Terminals
 INSERT INTO todas (name, vehicle_type, route_name, area_name, lat, lng, capacity, parked_inside, etd_seconds, queue_left) VALUES
-('Cubao TODA', 'TRICYCLE', 'Cubao Gateway → Aurora Market', 'Cubao, Quezon City', 14.6208, 121.0532, 4, 3, 120, 4),
-('España TODA', 'TRICYCLE', 'España Blvd → Quiapo Plaza', 'España, Manila', 14.6095, 120.9896, 4, 2, 210, 3),
-('Cubao–Divisoria Assoc.', 'JEEPNEY', 'Cubao → Divisoria', 'Cubao, Quezon City', 14.6225, 121.0510, 18, 15, 180, 2),
-('Shaw–Pasig Assoc.', 'JEEPNEY', 'EDSA Shaw → Pasig Palengke', 'EDSA Shaw Blvd', 14.5812, 121.0545, 18, 11, 300, 5),
-('EDSA Bus Terminal', 'BUS', 'EDSA Carousel', 'EDSA Shaw Blvd', 14.5835, 121.0535, 25, 21, 240, 3);
+('SM Lipa TODA', 'TRICYCLE', 'SM City Lipa → Sabang / Big Ben', 'SM City Lipa', 13.9412, 121.1585, 4, 3, 120, 4),
+('Plaza TODA', 'TRICYCLE', 'Lipa Public Market → DLSL Marawoy', 'Lipa Public Market', 13.9419, 121.1631, 4, 2, 180, 3),
+('Lipa–Robinsons Assoc.', 'JEEPNEY', 'SM City Lipa → Robinsons Lipa', 'SM City Lipa', 13.9405, 121.1575, 18, 14, 150, 2),
+('Lipa–Tambo Assoc.', 'JEEPNEY', 'Lipa Public Market → Tambo Exit', 'Lipa Public Market', 13.9425, 121.1620, 18, 11, 240, 4),
+('Lipa Grand Terminal', 'BUS', 'SM Lipa → STAR Tollway Express', 'SM City Lipa', 13.9420, 121.1560, 25, 20, 210, 3);
 
--- Seed Live Moving Vehicles
-INSERT INTO vehicles (label, plate, vehicle_type, toda_name, route_name, driver_email, passengers, capacity, lat, lng, waypoint_index, direction_text) VALUES
-('Cubao TODA #101', 'TRI-101', 'TRICYCLE', 'Cubao TODA', 'Cubao Gateway → Aurora Market', 'kuya.jun@sakay.ph', 3, 4, 14.6215, 121.0555, 0, 'Turn left onto Aurora Blvd → Drop-off at Aurora Market (180m)'),
-('España TODA #201', 'TRI-201', 'TRICYCLE', 'España TODA', 'España Blvd → Quiapo Plaza', 'kuya.rico@sakay.ph', 2, 4, 14.6075, 120.9880, 0, 'Keep right on España Blvd → Straight to Quiapo Plaza (320m)'),
-('Jeepney #301', 'JEP-301', 'JEEPNEY', 'Cubao–Divisoria Assoc.', 'Cubao → Divisoria', 'kuya.ben@sakay.ph', 14, 18, 14.6185, 121.0410, 0, 'Head west on Aurora Blvd → Next stop Gilmore Ave (240m)'),
-('Jeepney #401', 'JEP-401', 'JEEPNEY', 'Shaw–Pasig Assoc.', 'EDSA Shaw → Pasig Palengke', 'kuya.dan@sakay.ph', 11, 18, 14.5780, 121.0640, 0, 'Continue on Shaw Blvd → Straight to Pasig Palengke (380m)'),
-('City Bus #889', 'BUS-889', 'BUS', 'EDSA Bus Terminal', 'EDSA Carousel', 'ate.liza@sakay.ph', 21, 25, 14.5960, 121.0560, 0, 'Stay in EDSA Carousel Bus Lane → Next bay Ortigas (300m)');
+-- Seed Live Moving Vehicles in Lipa City
+INSERT INTO vehicles (label, plate, vehicle_type, toda_name, route_name, driver_email, passengers, capacity, lat, lng, waypoint_index, is_riding, available_for_rent, direction_text) VALUES
+('SM Lipa TODA #101', 'TRI-101', 'TRICYCLE', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben', 'kuya.jun@sakay.ph', 3, 4, 13.9435, 121.1598, 0, TRUE, TRUE, 'Head northeast on Ayala Hwy → Turn toward Big Ben Sabang (180m)'),
+('Plaza TODA #201', 'TRI-201', 'TRICYCLE', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy', 'kuya.rico@sakay.ph', 2, 4, 13.9465, 121.1645, 0, TRUE, TRUE, 'Continue along JP Laurel Hwy → De La Salle Lipa ahead (320m)'),
+('Jeepney #301', 'JEP-301', 'JEEPNEY', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa', 'kuya.ben@sakay.ph', 14, 18, 13.9365, 121.1558, 0, TRUE, TRUE, 'Head south on JP Laurel Hwy → Robinsons Place Lipa ahead (240m)'),
+('Jeepney #401', 'JEP-401', 'JEEPNEY', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit', 'kuya.dan@sakay.ph', 11, 18, 13.9445, 121.1480, 0, TRUE, TRUE, 'Head west on Ayala Hwy → Tambo / STAR Tollway Exit (380m)'),
+('City Bus #889', 'BUS-889', 'BUS', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express', 'ate.liza@sakay.ph', 21, 25, 13.9450, 121.1420, 0, TRUE, TRUE, 'Express lane toward STAR Tollway Lipa Exit (300m)');
 
--- Seed Waiting Passenger Stops
+-- Seed Lipa City Waiting Stops
 INSERT INTO route_stops (name, route_name, lat, lng, waiting_count) VALUES
-('Aurora Blvd – Betty Go', 'Cubao → Divisoria', 14.6184, 121.0418, 5),
-('España – Welcome Rotonda', 'Cubao → Divisoria', 14.6177, 121.0019, 8),
-('Aurora Market Gate 2', 'Cubao Gateway → Aurora Market', 14.6238, 121.0588, 3),
-('Quiapo Plaza Stop', 'España Blvd → Quiapo Plaza', 14.5988, 120.9836, 4),
-('Pasig Palengke Bay', 'EDSA Shaw → Pasig Palengke', 14.5608, 121.0762, 7),
-('EDSA Ortigas Bus Stop', 'EDSA Carousel', 14.5878, 121.0567, 9);
+('Big Ben Complex Stop', 'SM City Lipa → Sabang / Big Ben', 13.9475, 121.1620, 4),
+('DLSL Gate 1', 'Lipa Public Market → DLSL Marawoy', 13.9522, 121.1665, 6),
+('Robinsons Place Lipa', 'SM City Lipa → Robinsons Lipa', 13.9288, 121.1518, 8),
+('Tambo Rotonda', 'Lipa Public Market → Tambo Exit', 13.9472, 121.1325, 5),
+('Lipa Grand Bus Bay', 'SM Lipa → STAR Tollway Express', 13.9420, 121.1560, 9);
 
--- Seed Demo Commuter & 10 Dedicated TODA Driver Accounts (password for all: password123)
--- BCrypt hash for "password123": $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+-- Seed Demo Commuters & 10 Lipa City TODA Driver Accounts (password: "password")
 INSERT INTO users (full_name, email, password_hash, role, vehicle_type, vehicle_plate, toda_name, locked_route) VALUES
 ('Juan Dela Cruz', 'juan@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'COMMUTER', NULL, NULL, NULL, NULL),
 ('Ana Reyes', 'ana@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'COMMUTER', NULL, NULL, NULL, NULL),
 ('Marco Santos', 'marco@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'COMMUTER', NULL, NULL, NULL, NULL),
-('Kuya Jun', 'kuya.jun@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-101', 'Cubao TODA', 'Cubao Gateway → Aurora Market'),
-('Mang Ed', 'mang.ed@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-102', 'Cubao TODA', 'Cubao Gateway → Aurora Market'),
-('Kuya Rico', 'kuya.rico@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-201', 'España TODA', 'España Blvd → Quiapo Plaza'),
-('Mang Noel', 'mang.noel@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-202', 'España TODA', 'España Blvd → Quiapo Plaza'),
-('Kuya Ben', 'kuya.ben@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-301', 'Cubao–Divisoria Assoc.', 'Cubao → Divisoria'),
-('Manong Lito', 'manong.lito@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-302', 'Cubao–Divisoria Assoc.', 'Cubao → Divisoria'),
-('Kuya Dan', 'kuya.dan@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-401', 'Shaw–Pasig Assoc.', 'EDSA Shaw → Pasig Palengke'),
-('Manong Rey', 'manong.rey@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-402', 'Shaw–Pasig Assoc.', 'EDSA Shaw → Pasig Palengke'),
-('Ate Liza', 'ate.liza@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'BUS', 'BUS-889', 'EDSA Bus Terminal', 'EDSA Carousel'),
-('Ate May', 'ate.may@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'BUS', 'BUS-902', 'EDSA Bus Terminal', 'EDSA Carousel');
+('Kuya Jun', 'kuya.jun@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-101', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben'),
+('Mang Ed', 'mang.ed@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-102', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben'),
+('Kuya Rico', 'kuya.rico@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-201', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy'),
+('Mang Noel', 'mang.noel@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'TRICYCLE', 'TRI-202', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy'),
+('Kuya Ben', 'kuya.ben@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-301', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa'),
+('Manong Lito', 'manong.lito@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-302', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa'),
+('Kuya Dan', 'kuya.dan@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-401', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit'),
+('Manong Rey', 'manong.rey@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'JEEPNEY', 'JEP-402', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit'),
+('Ate Liza', 'ate.liza@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'BUS', 'BUS-889', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express'),
+('Ate May', 'ate.may@sakay.ph', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'DRIVER', 'BUS', 'BUS-902', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express');
 
--- Seed Friendships (Commuter friends & Fellow Driver friends)
+-- Seed Friendships
 INSERT INTO friendships (user_email, friend_email, friend_name, role, riding_vehicle_plate) VALUES
 ('juan@sakay.ph', 'ana@sakay.ph', 'Ana Reyes', 'COMMUTER', 'JEP-301'),
 ('juan@sakay.ph', 'marco@sakay.ph', 'Marco Santos', 'COMMUTER', 'BUS-889'),

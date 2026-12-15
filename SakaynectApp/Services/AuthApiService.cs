@@ -42,6 +42,8 @@ public record VehicleDto(
     double Lat,
     double Lng,
     int WaypointIndex,
+    bool IsRiding,
+    bool AvailableForRent,
     string DirectionText
 );
 
@@ -77,12 +79,33 @@ public record FriendshipDto(
     string? RidingVehiclePlate
 );
 
+public record RentalDto(
+    long Id,
+    string CommuterEmail,
+    string CommuterName,
+    string VehicleType,
+    int PassengerCount,
+    string PickupLocation,
+    double PickupLat,
+    double PickupLng,
+    string DropoffLocation,
+    double DropoffLat,
+    double DropoffLng,
+    int FareAmount,
+    string Status,
+    string? DriverEmail,
+    string? DriverPlate,
+    int? Rating
+);
+
 public record TransitStateResponse(
     List<VehicleDto> Vehicles,
     List<TodaDto> Todas,
     List<RouteStopDto> Stops,
     List<FriendshipDto> Friends,
-    Dictionary<string, double[][]> RouteWaypoints
+    Dictionary<string, double[][]> RouteWaypoints,
+    RentalDto? ActiveRental,
+    RentalDto? PendingRentRequest
 );
 
 public class AuthApiService
@@ -93,8 +116,6 @@ public class AuthApiService
         PropertyNameCaseInsensitive = true
     };
 
-    // Android Emulator reaches PC localhost via 10.0.2.2.
-    // For a physical Android phone on the same Wi-Fi, replace 10.0.2.2 with your PC's local IP.
     public static string BaseUrl =>
         DeviceInfo.Platform == DevicePlatform.Android
             ? "http://10.0.2.2:8080"
@@ -124,14 +145,8 @@ public class AuthApiService
     }
 
     public async Task<AuthResponse> RegisterAsync(
-        string fullName,
-        string email,
-        string password,
-        string role,
-        string? vehicleType,
-        string? vehiclePlate,
-        string? todaName,
-        string? lockedRoute)
+        string fullName, string email, string password, string role,
+        string? vehicleType, string? vehiclePlate, string? todaName, string? lockedRoute)
     {
         try
         {
@@ -147,13 +162,12 @@ public class AuthApiService
         }
     }
 
-    public async Task<TransitStateResponse?> GetLiveStateAsync(string email)
+    public async Task<TransitStateResponse?> GetLiveStateAsync(string email, string? vehicleType = null)
     {
         try
         {
-            return await _httpClient.GetFromJsonAsync<TransitStateResponse>(
-                $"/api/transit/state?email={Uri.EscapeDataString(email)}",
-                JsonOptions);
+            string url = $"/api/transit/state?email={Uri.EscapeDataString(email)}&vehicleType={Uri.EscapeDataString(vehicleType ?? "")}";
+            return await _httpClient.GetFromJsonAsync<TransitStateResponse>(url, JsonOptions);
         }
         catch
         {
@@ -168,10 +182,75 @@ public class AuthApiService
             var res = await _httpClient.PostAsJsonAsync("/api/transit/driver/occupancy", new { plate, passengers });
             return res.IsSuccessStatusCode;
         }
-        catch
+        catch { return false; }
+    }
+
+    public async Task<bool> ToggleDriverRideAsync(string plate, bool isRiding)
+    {
+        try
         {
-            return false;
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/driver/ride", new { plate, isRiding });
+            return res.IsSuccessStatusCode;
         }
+        catch { return false; }
+    }
+
+    public async Task<RentalDto?> RequestRentalAsync(
+        string commuterEmail, string commuterName, string vehicleType, int passengerCount,
+        string pickupLocation, double pickupLat, double pickupLng,
+        string dropoffLocation, double dropoffLat, double dropoffLng)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/rent/request", new
+            {
+                commuterEmail, commuterName, vehicleType, passengerCount,
+                pickupLocation, pickupLat, pickupLng,
+                dropoffLocation, dropoffLat, dropoffLng
+            });
+            return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<RentalDto>(JsonOptions) : null;
+        }
+        catch { return null; }
+    }
+
+    public async Task<bool> RespondRentalAsync(long rentalId, bool accept, string driverEmail, string driverPlate)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/rent/respond", new { rentalId, accept, driverEmail, driverPlate });
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
+
+    public async Task<bool> StartRentalTripAsync(long rentalId)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/rent/start", new { rentalId });
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
+
+    public async Task<bool> CompleteRentalTripAsync(long rentalId)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/rent/complete", new { rentalId });
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
+
+    public async Task<bool> RateRentalAsync(long rentalId, int rating)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/rent/rate", new { rentalId, rating });
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
     }
 
     public async Task<bool> AddFriendAsync(string userEmail, string friendName, string role)
@@ -180,16 +259,10 @@ public class AuthApiService
         {
             var res = await _httpClient.PostAsJsonAsync("/api/transit/friends/add", new
             {
-                userEmail,
-                friendName,
-                friendEmail = "",
-                role
+                userEmail, friendName, friendEmail = "", role
             });
             return res.IsSuccessStatusCode;
         }
-        catch
-        {
-            return false;
-        }
+        catch { return false; }
     }
 }

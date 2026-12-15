@@ -32,6 +32,12 @@ public class Vehicle {
     @Column(name = "waypoint_index")
     private int waypointIndex;
 
+    @Column(name = "is_riding")
+    private boolean isRiding = true;
+
+    @Column(name = "available_for_rent")
+    private boolean availableForRent = true;
+
     @Column(name = "direction_text")
     private String directionText;
 
@@ -53,6 +59,10 @@ public class Vehicle {
     public void setLng(double lng) { this.lng = lng; }
     public int getWaypointIndex() { return waypointIndex; }
     public void setWaypointIndex(int waypointIndex) { this.waypointIndex = waypointIndex; }
+    public boolean isRiding() { return isRiding; }
+    public void setRiding(boolean riding) { isRiding = riding; }
+    public boolean isAvailableForRent() { return availableForRent; }
+    public void setAvailableForRent(boolean availableForRent) { this.availableForRent = availableForRent; }
     public String getDirectionText() { return directionText; }
     public void setDirectionText(String directionText) { this.directionText = directionText; }
 }

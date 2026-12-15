@@ -1,8 +1,10 @@
 package com.sakaynect.service;
 
+import com.sakaynect.model.Rental;
 import com.sakaynect.model.RouteStop;
 import com.sakaynect.model.Toda;
 import com.sakaynect.model.Vehicle;
+import com.sakaynect.repository.RentalRepository;
 import com.sakaynect.repository.RouteStopRepository;
 import com.sakaynect.repository.TodaRepository;
 import com.sakaynect.repository.VehicleRepository;
@@ -19,37 +21,77 @@ public class SimulationService {
     private final VehicleRepository vehicleRepository;
     private final TodaRepository todaRepository;
     private final RouteStopRepository stopRepository;
+    private final RentalRepository rentalRepository;
     private final Random random = new Random();
 
-    // Real Manila / Quezon City GPS Waypoints per Route
+    // Real Lipa City, Batangas GPS Waypoints per Route
     public static final Map<String, double[][]> ROUTE_WAYPOINTS = Map.of(
-        "Cubao Gateway → Aurora Market", new double[][] {
-            {14.6208, 121.0532}, {14.6215, 121.0555}, {14.6226, 121.0572}, {14.6238, 121.0588}, {14.6222, 121.0560}
+        "SM City Lipa → Sabang / Big Ben", new double[][] {
+            {13.9412, 121.1585}, {13.9435, 121.1598}, {13.9458, 121.1612}, {13.9475, 121.1620}, {13.9445, 121.1605}
         },
-        "España Blvd → Quiapo Plaza", new double[][] {
-            {14.6095, 120.9896}, {14.6075, 120.9880}, {14.6042, 120.9862}, {14.5988, 120.9836}, {14.6045, 120.9868}
+        "Lipa Public Market → DLSL Marawoy", new double[][] {
+            {13.9419, 121.1631}, {13.9465, 121.1645}, {13.9498, 121.1656}, {13.9522, 121.1665}, {13.9472, 121.1648}
         },
-        "Cubao → Divisoria", new double[][] {
-            {14.6225, 121.0510}, {14.6185, 121.0410}, {14.6177, 121.0220}, {14.6177, 121.0019}, {14.6045, 120.9742}, {14.6177, 121.0220}
+        "SM City Lipa → Robinsons Lipa", new double[][] {
+            {13.9405, 121.1575}, {13.9365, 121.1558}, {13.9325, 121.1538}, {13.9288, 121.1518}, {13.9345, 121.1548}
         },
-        "EDSA Shaw → Pasig Palengke", new double[][] {
-            {14.5812, 121.0545}, {14.5780, 121.0640}, {14.5715, 121.0702}, {14.5608, 121.0762}, {14.5720, 121.0695}
+        "Lipa Public Market → Tambo Exit", new double[][] {
+            {13.9425, 121.1620}, {13.9445, 121.1480}, {13.9460, 121.1395}, {13.9472, 121.1325}, {13.9450, 121.1450}
         },
-        "EDSA Carousel", new double[][] {
-            {14.6195, 121.0518}, {14.6040, 121.0565}, {14.5878, 121.0567}, {14.5740, 121.0492}, {14.5545, 121.0285}, {14.5878, 121.0567}
+        "SM Lipa → STAR Tollway Express", new double[][] {
+            {13.9420, 121.1560}, {13.9450, 121.1420}, {13.9472, 121.1325}, {13.9540, 121.1340}, {13.9460, 121.1440}
         }
     );
 
-    public SimulationService(VehicleRepository vehicleRepository, TodaRepository todaRepository, RouteStopRepository stopRepository) {
+    public SimulationService(
+            VehicleRepository vehicleRepository,
+            TodaRepository todaRepository,
+            RouteStopRepository stopRepository,
+            RentalRepository rentalRepository) {
         this.vehicleRepository = vehicleRepository;
         this.todaRepository = todaRepository;
         this.stopRepository = stopRepository;
+        this.rentalRepository = rentalRepository;
     }
 
-    @Scheduled(fixedRate = 3000)
+    // 4-second simulation tick (3-5s cadence to reduce message frequency)
+    @Scheduled(fixedRate = 4000)
     public void tickSimulation() {
         List<Vehicle> vehicles = vehicleRepository.findAll();
+        List<Rental> activeRentals = rentalRepository.findAll().stream()
+                .filter(r -> "ACCEPTED".equals(r.getStatus()) || "ONGOING".equals(r.getStatus()))
+                .toList();
+
         for (Vehicle v : vehicles) {
+            // Check if this vehicle is currently fulfilling a rental
+            Rental rental = activeRentals.stream()
+                    .filter(r -> v.getPlate().equalsIgnoreCase(r.getDriverPlate()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (rental != null) {
+                double targetLat = "ACCEPTED".equals(rental.getStatus()) ? rental.getPickupLat() : rental.getDropoffLat();
+                double targetLng = "ACCEPTED".equals(rental.getStatus()) ? rental.getPickupLng() : rental.getDropoffLng();
+                double dLat = targetLat - v.getLat();
+                double dLng = targetLng - v.getLng();
+
+                if (Math.hypot(dLat, dLng) < 0.0014) {
+                    v.setLat(targetLat);
+                    v.setLng(targetLng);
+                    if ("ONGOING".equals(rental.getStatus())) {
+                        rental.setStatus("ARRIVED");
+                        rentalRepository.save(rental);
+                    }
+                } else {
+                    v.setLat(v.getLat() + dLat * 0.45);
+                    v.setLng(v.getLng() + dLng * 0.45);
+                }
+                continue;
+            }
+
+            // Standard TODA route movement (only when Driver has Start Ride active)
+            if (!v.isRiding()) continue;
+
             double[][] pts = ROUTE_WAYPOINTS.get(v.getRouteName());
             if (pts == null || pts.length == 0) continue;
 
@@ -57,7 +99,6 @@ public class SimulationService {
             double targetLat = pts[nextIdx][0];
             double targetLng = pts[nextIdx][1];
 
-            // Smoothly step 35% closer to next waypoint each tick
             double dLat = targetLat - v.getLat();
             double dLng = targetLng - v.getLng();
             if (Math.hypot(dLat, dLng) < 0.0012) {
@@ -65,28 +106,23 @@ public class SimulationService {
                 v.setLng(targetLng);
                 v.setWaypointIndex(nextIdx);
             } else {
-                v.setLat(v.getLat() + dLat * 0.35);
-                v.setLng(v.getLng() + dLng * 0.35);
+                v.setLat(v.getLat() + dLat * 0.40);
+                v.setLng(v.getLng() + dLng * 0.40);
             }
 
-            // Simulate passengers boarding/alighting within vehicle capacity (4 / 18 / 25)
-            int delta = random.nextInt(3) - 1; // -1, 0, or +1
-            int updated = Math.max(0, Math.min(v.getCapacity(), v.getPassengers() + delta));
-            v.setPassengers(updated);
+            int delta = random.nextInt(3) - 1;
+            v.setPassengers(Math.max(0, Math.min(v.getCapacity(), v.getPassengers() + delta)));
         }
         vehicleRepository.saveAll(vehicles);
 
-        // Simulate TODAs: parked vehicle filling up & ETD countdown
+        // TODA queue & ETD countdown
         List<Toda> todas = todaRepository.findAll();
         for (Toda t : todas) {
-            int etd = t.getEtdSeconds() - 3;
+            int etd = t.getEtdSeconds() - 4;
             int inside = t.getParkedInside();
-            if (random.nextInt(4) == 0 && inside < t.getCapacity()) {
-                inside++;
-            }
+            if (random.nextInt(4) == 0 && inside < t.getCapacity()) inside++;
 
             if (etd <= 0 || inside >= t.getCapacity()) {
-                // Parked vehicle departs; next vehicle in queue enters loading
                 t.setEtdSeconds(180 + random.nextInt(90));
                 t.setParkedInside(Math.max(1, t.getCapacity() / 4));
                 t.setQueueLeft(t.getQueueLeft() > 1 ? t.getQueueLeft() - 1 : 4);
@@ -97,12 +133,10 @@ public class SimulationService {
         }
         todaRepository.saveAll(todas);
 
-        // Simulate waiting commuters at stops
         List<RouteStop> stops = stopRepository.findAll();
         for (RouteStop s : stops) {
             if (random.nextInt(3) == 0) {
-                int nextWait = Math.max(1, Math.min(12, s.getWaitingCount() + (random.nextInt(3) - 1)));
-                s.setWaitingCount(nextWait);
+                s.setWaitingCount(Math.max(1, Math.min(12, s.getWaitingCount() + (random.nextInt(3) - 1))));
             }
         }
         stopRepository.saveAll(stops);
