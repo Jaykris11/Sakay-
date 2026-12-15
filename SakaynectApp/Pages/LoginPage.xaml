@@ -90,7 +90,7 @@
                                         </LinearGradientBrush>
                                     </Border.Background>
 
-                                    <Grid x:Name="RoadTrack" Clip="True">
+                                    <Grid x:Name="RoadTrack" IsClippedToBounds="True">
                                         <!-- Drifting Clouds -->
                                         <BoxView x:Name="RoadCloud1" Color="White" Opacity="0.85" WidthRequest="40" HeightRequest="12" CornerRadius="6" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,8,0,0" />
                                         <BoxView x:Name="RoadCloud2" Color="White" Opacity="0.72" WidthRequest="52" HeightRequest="14" CornerRadius="7" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,20,0,0" />
@@ -146,7 +146,7 @@
                             </HorizontalStackLayout>
 
                             <!-- Bus Towing "Login" Cloth Banner + Switch Role Button -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center" Clip="True">
+                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center" IsClippedToBounds="True">
                                 <HorizontalStackLayout x:Name="LoginBannerGroup" Spacing="0" VerticalOptions="Center">
                                     <Border x:Name="LoginClothBanner"
                                             BackgroundColor="#FFF5F2"
@@ -324,7 +324,7 @@
 
             <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="10" Padding="24">
                 <!-- Invisible Clipped Stage -->
-                <Grid WidthRequest="180" HeightRequest="76" Clip="True" HorizontalOptions="Center">
+                <Grid WidthRequest="180" HeightRequest="76" IsClippedToBounds="True" HorizontalOptions="Center">
                     <Image x:Name="SplashJeepney" Source="sakay_jeepney.png" HeightRequest="54" WidthRequest="114" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" Opacity="1" />
                     <Image x:Name="SplashBus" Source="sakay_bus.png" HeightRequest="54" WidthRequest="120" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" TranslationX="-165" />
                     <Image x:Name="SplashTricycle" Source="sakay_tricycle.png" HeightRequest="54" WidthRequest="92" Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" Opacity="0" TranslationX="-165" />

@@ -33,7 +33,7 @@ Live multi-platform transit & TODA tracker built with:
 
 ---
 
-## Seeded Demo Accounts (Password: `password123`)
+## Seeded Demo Accounts (Password: `password`)
 - **Commuter:** `juan@sakay.ph` (has friends Ana Reyes & Marco Santos riding nearby)
 - **Tricycle TODAs (max 4):** `kuya.jun@sakay.ph` / `mang.ed@sakay.ph` (Cubao TODA), `kuya.rico@sakay.ph` / `mang.noel@sakay.ph` (España TODA)
 - **Jeepney TODAs (max 18):** `kuya.ben@sakay.ph` / `manong.lito@sakay.ph` (Cubao–Divisoria), `kuya.dan@sakay.ph` / `manong.rey@sakay.ph` (Shaw–Pasig)
