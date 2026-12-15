@@ -33,7 +33,7 @@ public class Vehicle {
     private int waypointIndex;
 
     @Column(name = "is_riding")
-    private boolean isRiding = true;
+    private boolean isRiding = false;
 
     @Column(name = "available_for_rent")
     private boolean availableForRent = true;

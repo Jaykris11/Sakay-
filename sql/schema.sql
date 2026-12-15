@@ -48,7 +48,7 @@ CREATE TABLE vehicles (
     lat DOUBLE PRECISION NOT NULL,
     lng DOUBLE PRECISION NOT NULL,
     waypoint_index INT NOT NULL DEFAULT 0,
-    is_riding BOOLEAN NOT NULL DEFAULT TRUE,
+    is_riding BOOLEAN NOT NULL DEFAULT FALSE,
     available_for_rent BOOLEAN NOT NULL DEFAULT TRUE,
     direction_text VARCHAR(255) NOT NULL
 );
@@ -103,13 +103,13 @@ INSERT INTO todas (name, vehicle_type, route_name, area_name, lat, lng, capacity
 ('Lipa–Tambo Assoc.', 'JEEPNEY', 'Lipa Public Market → Tambo Exit', 'Lipa Public Market', 13.9416, 121.1626, 18, 11, 240, 4),
 ('Lipa Grand Terminal', 'BUS', 'SM Lipa → STAR Tollway Express', 'SM City Lipa', 13.9550, 121.1638, 25, 20, 210, 3);
 
--- Seed Live Moving Vehicles in Lipa City
+-- Seed Live Vehicles in Lipa City (Start parked until Driver clicks Start Ride)
 INSERT INTO vehicles (label, plate, vehicle_type, toda_name, route_name, driver_email, passengers, capacity, lat, lng, waypoint_index, is_riding, available_for_rent, direction_text) VALUES
-('SM Lipa TODA #101', 'TRI-101', 'TRICYCLE', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben', 'kuya.jun@sakay.ph', 3, 4, 13.9518, 121.1620, 0, TRUE, TRUE, 'Head southwest on Ayala Hwy → Big Ben Sabang (180m)'),
-('Plaza TODA #201', 'TRI-201', 'TRICYCLE', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy', 'kuya.rico@sakay.ph', 2, 4, 13.9495, 121.1634, 0, TRUE, TRUE, 'Continue north on JP Laurel Hwy → De La Salle Lipa ahead (320m)'),
-('Jeepney #301', 'JEP-301', 'JEEPNEY', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa', 'kuya.ben@sakay.ph', 14, 18, 13.9502, 121.1582, 0, TRUE, TRUE, 'Head southwest on Ayala Hwy → Robinsons Place Lipa ahead (240m)'),
-('Jeepney #401', 'JEP-401', 'JEEPNEY', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit', 'kuya.dan@sakay.ph', 11, 18, 13.9442, 121.1480, 0, TRUE, TRUE, 'Head west on Ayala Hwy → Tambo / STAR Tollway Exit (380m)'),
-('City Bus #889', 'BUS-889', 'BUS', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express', 'ate.liza@sakay.ph', 21, 25, 13.9505, 121.1485, 0, TRUE, TRUE, 'Express lane toward STAR Tollway Lipa Exit (300m)');
+('SM Lipa TODA #101', 'TRI-101', 'TRICYCLE', 'SM Lipa TODA', 'SM City Lipa → Sabang / Big Ben', 'kuya.jun@sakay.ph', 3, 4, 13.9546, 121.1634, 0, FALSE, TRUE, 'Head southwest on Ayala Hwy → Big Ben Sabang (180m)'),
+('Plaza TODA #201', 'TRI-201', 'TRICYCLE', 'Plaza TODA', 'Lipa Public Market → DLSL Marawoy', 'kuya.rico@sakay.ph', 2, 4, 13.9412, 121.1632, 0, FALSE, TRUE, 'Continue north on JP Laurel Hwy → De La Salle Lipa ahead (320m)'),
+('Jeepney #301', 'JEP-301', 'JEEPNEY', 'Lipa–Robinsons Assoc.', 'SM City Lipa → Robinsons Lipa', 'kuya.ben@sakay.ph', 14, 18, 13.9542, 121.1630, 0, FALSE, TRUE, 'Head southwest on Ayala Hwy → Robinsons Place Lipa ahead (240m)'),
+('Jeepney #401', 'JEP-401', 'JEEPNEY', 'Lipa–Tambo Assoc.', 'Lipa Public Market → Tambo Exit', 'kuya.dan@sakay.ph', 11, 18, 13.9416, 121.1626, 0, FALSE, TRUE, 'Head west on Ayala Hwy → Tambo / STAR Tollway Exit (380m)'),
+('City Bus #889', 'BUS-889', 'BUS', 'Lipa Grand Terminal', 'SM Lipa → STAR Tollway Express', 'ate.liza@sakay.ph', 21, 25, 13.9550, 121.1638, 0, FALSE, TRUE, 'Express lane toward STAR Tollway Lipa Exit (300m)');
 
 -- Seed Lipa City Waiting Stops
 INSERT INTO route_stops (name, route_name, lat, lng, waiting_count) VALUES

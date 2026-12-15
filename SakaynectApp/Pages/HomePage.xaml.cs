@@ -17,10 +17,11 @@ public partial class HomePage : ContentPage
     private string? _selectedKind;
     private long _selectedId;
     private long? _followingVehicleId;
-    private bool _driverIsRiding = true;
+    private bool _driverIsRiding;
     private bool _notifiedArrival;
     private bool _isRentSearching;
     private bool _isMapReady;
+    private bool _driverCenteredOnce;
 
     // Verified Lipa City, Batangas Landmarks (SM Lipa 13.9546,121.1634 & Robinsons 13.9435,121.1503)
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
@@ -167,9 +168,10 @@ public partial class HomePage : ContentPage
                     : $"{myVehicle.Passengers}/{myVehicle.Capacity}";
                 DriverDirectionLabel.Text = myVehicle.DirectionText;
 
-                // Follow driver's camera when riding or fulfilling a rental
-                if (myVehicle.IsRiding || state.ActiveRental != null)
+                // Center on driver's vehicle on first load, and continuously follow when riding or on a rental
+                if (!_driverCenteredOnce || myVehicle.IsRiding || state.ActiveRental != null)
                 {
+                    _driverCenteredOnce = true;
                     followLat = myVehicle.Lat;
                     followLng = myVehicle.Lng;
                 }
