@@ -234,7 +234,7 @@
         <!-- 7. PROFILE TAB OVERLAY -->
         <Grid x:Name="ProfileView" IsVisible="False" BackgroundColor="#F8FAFC" Padding="24,24,24,88">
             <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
-                <Image Source="sakay_mascot.jpg" HeightRequest="100" WidthRequest="100" Aspect="AspectFit" HorizontalOptions="Center" />
+                <Image Source="sakay_mascot.png" HeightRequest="100" WidthRequest="100" Aspect="AspectFit" HorizontalOptions="Center" />
                 <Label x:Name="ProfileNameLabel" Text="Juan Dela Cruz" FontSize="22" FontAttributes="Bold" TextColor="#0F2954" HorizontalTextAlignment="Center" />
                 <Label x:Name="ProfileRoleLabel" Text="Commuter Account" FontSize="13" FontAttributes="Bold" TextColor="#2563EB" HorizontalTextAlignment="Center" />
                 <Label x:Name="ProfileEmailLabel" Text="juan@sakay.ph" FontSize="12" TextColor="#64748B" HorizontalTextAlignment="Center" />

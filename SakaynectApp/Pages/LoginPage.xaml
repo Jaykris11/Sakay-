@@ -56,7 +56,7 @@
                                     </Label>
 
                                     <Image x:Name="MascotImage"
-                                           Source="sakay_mascot.jpg"
+                                           Source="sakay_mascot.png"
                                            Aspect="AspectFit"
                                            HeightRequest="185"
                                            MaximumWidthRequest="240"
@@ -131,7 +131,7 @@
                                                    Spacing="12"
                                                    HorizontalOptions="Center"
                                                    Margin="0,0,0,4">
-                                <Image Source="sakay_mascot.jpg" HeightRequest="52" WidthRequest="52" Aspect="AspectFit" />
+                                <Image Source="sakay_mascot.png" HeightRequest="52" WidthRequest="52" Aspect="AspectFit" />
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="0">
                                     <Label FontSize="24" FontAttributes="Bold" CharacterSpacing="1.0">
                                         <Label.FormattedText>
@@ -145,27 +145,29 @@
                                 </VerticalStackLayout>
                             </HorizontalStackLayout>
 
-                            <!-- Bus Towing "Login" Cloth Banner + Switch Role Button -->
-                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center" IsClippedToBounds="True">
-                                <HorizontalStackLayout x:Name="LoginBannerGroup" Spacing="0" VerticalOptions="Center">
-                                    <Border x:Name="LoginClothBanner"
-                                            BackgroundColor="#FFF5F2"
-                                            Stroke="{StaticResource SakayCoral}"
-                                            StrokeThickness="1.8"
-                                            Padding="14,6">
-                                        <Border.StrokeShape>
-                                            <RoundRectangle CornerRadius="12,3,12,12" />
-                                        </Border.StrokeShape>
-                                        <Label x:Name="FormTitleLabel"
-                                               Text="Login"
-                                               FontSize="22"
-                                               FontAttributes="Bold"
-                                               CharacterSpacing="0.6"
-                                               TextColor="{StaticResource SakayTextDark}" />
-                                    </Border>
-                                    <BoxView Color="#9CA3AF" WidthRequest="14" HeightRequest="2" VerticalOptions="Center" />
-                                    <Image x:Name="BannerTowBus" Source="sakay_tow_bus.png" HeightRequest="24" WidthRequest="44" Aspect="AspectFit" VerticalOptions="Center" />
-                                </HorizontalStackLayout>
+                            <!-- Bus Towing "Login" Cloth Banner inside Invisible Clipped Box + Switch Role Button -->
+                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center" ColumnSpacing="8">
+                                <Grid IsClippedToBounds="True" VerticalOptions="Center" HorizontalOptions="Fill">
+                                    <HorizontalStackLayout x:Name="LoginBannerGroup" Spacing="0" VerticalOptions="Center" HorizontalOptions="Start">
+                                        <Border x:Name="LoginClothBanner"
+                                                BackgroundColor="#EFF6FF"
+                                                Stroke="{StaticResource SakayCoral}"
+                                                StrokeThickness="1.8"
+                                                Padding="14,6">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="12,3,12,12" />
+                                            </Border.StrokeShape>
+                                            <Label x:Name="FormTitleLabel"
+                                                   Text="Login"
+                                                   FontSize="22"
+                                                   FontAttributes="Bold"
+                                                   CharacterSpacing="0.6"
+                                                   TextColor="{StaticResource SakayTextDark}" />
+                                        </Border>
+                                        <BoxView Color="#9CA3AF" WidthRequest="14" HeightRequest="2" VerticalOptions="Center" />
+                                        <Image x:Name="BannerTowBus" Source="sakay_tow_bus.png" HeightRequest="24" WidthRequest="44" Aspect="AspectFit" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                </Grid>
 
                                 <Border x:Name="SwitchRoleButton"
                                         Grid.Column="1"
@@ -274,7 +276,7 @@
                 <Border.Shadow><Shadow Brush="#33000000" Offset="0,16" Radius="32" Opacity="0.35" /></Border.Shadow>
 
                 <VerticalStackLayout Spacing="16">
-                    <Image Source="sakay_mascot.jpg" HeightRequest="90" Aspect="AspectFit" HorizontalOptions="Center" />
+                    <Image Source="sakay_mascot.png" HeightRequest="90" Aspect="AspectFit" HorizontalOptions="Center" />
                     <Label Text="Welcome to Sakay!" FontSize="22" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" HorizontalTextAlignment="Center" />
                     <Label Text="Choose how you're using Sakay! today" FontSize="14" TextColor="{StaticResource SakayTextMuted}" HorizontalTextAlignment="Center" Margin="0,-8,0,4" />
 

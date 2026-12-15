@@ -19,6 +19,7 @@ public partial class HomePage : ContentPage
     private long? _followingVehicleId;
     private bool _driverIsRiding = true;
     private bool _notifiedArrival;
+    private bool _isRentSearching;
 
     // Lipa City, Batangas Landmarks
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
@@ -271,6 +272,7 @@ public partial class HomePage : ContentPage
             // Commuter Rent Status Banner & Rating Trigger
             if (state.ActiveRental != null)
             {
+                _isRentSearching = state.ActiveRental.Status == "SEARCHING";
                 var r = state.ActiveRental;
                 if (r.Status == "COMPLETED")
                 {
@@ -302,7 +304,7 @@ public partial class HomePage : ContentPage
                     }
                 }
             }
-            else
+            else if (!_isRentSearching)
             {
                 CommuterRentStatusBanner.IsVisible = false;
             }
@@ -401,6 +403,12 @@ public partial class HomePage : ContentPage
         _driverIsRiding = !_driverIsRiding;
         UpdateRideButtonUI();
         await _api.ToggleDriverRideAsync(_user.VehiclePlate, _driverIsRiding);
+        var state = await _api.GetLiveStateAsync(_user.Email ?? "", _user.VehicleType);
+        if (state != null)
+        {
+            _latestState = state;
+            PushStateToMap(state);
+        }
     }
 
     private void UpdateRideButtonUI()
@@ -480,12 +488,26 @@ public partial class HomePage : ContentPage
         var p2 = LipaPlaces[dName];
 
         RentModalOverlay.IsVisible = false;
+        _isRentSearching = true;
         CommuterRentStatusBanner.IsVisible = true;
+        RentSearchSpinner.IsVisible = true;
+        RentSearchSpinner.IsRunning = true;
         CommuterRentStatusText.Text = $"Searching for available {type}...";
 
-        await _api.RequestRentalAsync(
+        var created = await _api.RequestRentalAsync(
             _user.Email ?? "", _user.FullName ?? "Commuter", type, pax,
             pName, p1.Lat, p1.Lng, dName, p2.Lat, p2.Lng);
+
+        if (created == null)
+        {
+            _isRentSearching = false;
+            CommuterRentStatusBanner.IsVisible = false;
+            await DisplayAlert("Rent Error", "Could not create rental request. Make sure you re-ran sql/schema.sql in Supabase and restarted Eclipse.", "OK");
+        }
+        else
+        {
+            CommuterRentStatusText.Text = $"Searching for available {type} (₱{created.FareAmount})...";
+        }
     }
 
     private async void SubmitRating(int stars)

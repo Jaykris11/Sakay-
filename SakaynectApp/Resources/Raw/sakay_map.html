@@ -71,7 +71,7 @@
       });
 
       if (payload.followLat != null && payload.followLng != null) {
-        map.panTo([payload.followLat, payload.followLng], { animate: true, duration: 0.8 });
+        map.setView([payload.followLat, payload.followLng], Math.max(map.getZoom(), 15), { animate: true, duration: 0.7 });
       }
     }
   </script>

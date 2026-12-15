@@ -102,14 +102,28 @@ public partial class LoginPage : ContentPage
         });
         bounceAnim.Commit(this, "BounceLoop", 16, 2800, Easing.Linear, repeat: () => _isAnimating);
 
-        // Fluttering "Login" cloth banner wave
-        var clothAnim = new Animation(v =>
+        // Smooth invisible-box marquee glide for the "Login" cloth banner + tow bus
+        // Enters from left (-165 -> 0), pauses, exits right (0 -> 210), then reappears on left
+        _ = Task.Run(async () =>
         {
-            double rad = v * Math.PI * 2;
-            LoginClothBanner.Rotation = Math.Sin(rad) * 1.4;
-            LoginClothBanner.ScaleY = 1.0 + (Math.Sin(rad) * 0.025);
+            while (_isAnimating)
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    if (!_isAnimating) return;
+                    LoginBannerGroup.TranslationX = -165;
+                    await LoginBannerGroup.TranslateToAsync(0, 0, 750, Easing.CubicOut);
+                });
+                await Task.Delay(2200);
+                if (!_isAnimating) break;
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    if (!_isAnimating) return;
+                    await LoginBannerGroup.TranslateToAsync(220, 0, 750, Easing.CubicIn);
+                });
+                await Task.Delay(150);
+            }
         });
-        clothAnim.Commit(this, "ClothWaveLoop", 16, 1600, Easing.SinInOut, repeat: () => _isAnimating);
     }
 
     private void OnPageSizeChanged(object? sender, EventArgs e) => UpdateResponsiveLayout();
