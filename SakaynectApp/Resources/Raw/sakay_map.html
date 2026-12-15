@@ -37,6 +37,8 @@
     let markersLayer = L.layerGroup().addTo(map);
     let routeLayer = L.layerGroup().addTo(map);
     let userMarker = null;
+    let lastRoadKey = '';
+    let cachedRoadCoords = null;
 
     function setUserLocation(lat, lng) {
       if (userMarker) map.removeLayer(userMarker);
@@ -50,7 +52,28 @@
       map.setZoom(map.getZoom() + delta);
     }
 
-    function renderLiveState(payload) {
+    async function drawRoadRoute(waypoints, color, dashed) {
+      if (!waypoints || waypoints.length < 2) return;
+      const key = waypoints.map(p => p[0].toFixed(4) + ',' + p[1].toFixed(4)).join('|');
+      if (key === lastRoadKey && cachedRoadCoords) {
+        L.polyline(cachedRoadCoords, { color, weight: 6, dashArray: dashed ? '10, 8' : null, opacity: 0.9 }).addTo(routeLayer);
+        return;
+      }
+      try {
+        const coordsParam = waypoints.map(p => `${p[1]},${p[0]}`).join(';');
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsParam}?overview=full&geometries=geojson`);
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          cachedRoadCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+          lastRoadKey = key;
+          L.polyline(cachedRoadCoords, { color, weight: 6, dashArray: dashed ? '10, 8' : null, opacity: 0.9 }).addTo(routeLayer);
+          return;
+        }
+      } catch (e) {}
+      L.polyline(waypoints, { color, weight: 5, dashArray: dashed ? '10, 8' : null, opacity: 0.85 }).addTo(routeLayer);
+    }
+
+    async function renderLiveState(payload) {
       markersLayer.clearLayers();
       routeLayer.clearLayers();
 
@@ -60,6 +83,10 @@
         }).addTo(routeLayer);
       }
 
+      if (payload.roadRoute && payload.roadRoute.length > 1) {
+        await drawRoadRoute(payload.roadRoute, payload.roadColor || '#2563EB', false);
+      }
+
       (payload.pins || []).forEach(p => {
         const iconHtml = `
           <div class="sakay-pin" onclick="window.location.href='sakay://select?kind=${p.kind}&id=${p.id}'">
@@ -67,7 +94,7 @@
             <div class="sakay-pin-circle" style="border-color:${p.borderColor || '#0F2954'}">${p.emoji}</div>
           </div>`;
         const divIcon = L.divIcon({ className: '', html: iconHtml, iconSize: [0, 0] });
-        L.marker([p.lat, p.lng], { icon: divIcon }).addTo(markersLayer);
+        L.marker([p.lat, p.lng], { icon: divIcon, zIndexOffset: p.zIndex || 0 }).addTo(markersLayer);
       });
 
       if (payload.followLat != null && payload.followLng != null) {

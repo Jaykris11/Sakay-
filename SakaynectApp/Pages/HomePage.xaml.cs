@@ -147,6 +147,8 @@ public partial class HomePage : ContentPage
         {
         var pins = new List<object>();
         double[][]? polyline = null;
+        double[][]? roadRoute = null;
+        string? roadColor = null;
         double? followLat = null;
         double? followLng = null;
 
@@ -175,7 +177,7 @@ public partial class HomePage : ContentPage
                 {
                     kind = "VEHICLE", id = myVehicle.Id, lat = myVehicle.Lat, lng = myVehicle.Lng,
                     emoji = GetEmoji(myVehicle.VehicleType), topText = "You",
-                    labelColor = "#0F2954", borderColor = "#2563EB"
+                    labelColor = "#0F2954", borderColor = "#2563EB", zIndex = 1000
                 });
             }
 
@@ -201,22 +203,25 @@ public partial class HomePage : ContentPage
                 DriverRentToast.IsVisible = false;
             }
 
-            // Active Rental Routing for Driver
+            // Active Rental Routing for Driver (Real Road Route: Vehicle -> Pickup -> Dropoff)
             if (state.ActiveRental != null)
             {
                 var r = state.ActiveRental;
                 DriverActiveRentBar.IsVisible = true;
-                pins.Add(new
+                if (r.Status == "ACCEPTED")
                 {
-                    kind = "STOP", id = r.Id, lat = r.PickupLat, lng = r.PickupLng,
-                    emoji = "🙋", topText = $"Renter: {r.CommuterName}",
-                    labelColor = "#2563EB", borderColor = "#2563EB"
-                });
+                    pins.Add(new
+                    {
+                        kind = "STOP", id = r.Id, lat = r.PickupLat, lng = r.PickupLng,
+                        emoji = "🙋", topText = $"Pickup: {r.CommuterName}",
+                        labelColor = "#2563EB", borderColor = "#2563EB", zIndex = 400
+                    });
+                }
                 pins.Add(new
                 {
                     kind = "STOP", id = r.Id + 9000, lat = r.DropoffLat, lng = r.DropoffLng,
                     emoji = "🏁", topText = r.DropoffLocation,
-                    labelColor = "#047857", borderColor = "#047857"
+                    labelColor = "#047857", borderColor = "#047857", zIndex = 400
                 });
 
                 if (r.Status == "ACCEPTED")
@@ -224,14 +229,20 @@ public partial class HomePage : ContentPage
                     DriverActiveRentLabel.Text = $"Picking up {r.CommuterName} at {r.PickupLocation}";
                     DriverRentActionBtnText.Text = "Start Rent Trip";
                     if (myVehicle != null)
-                        polyline = new[] { new[] { myVehicle.Lat, myVehicle.Lng }, new[] { r.PickupLat, r.PickupLng } };
+                    {
+                        roadRoute = new[] { new[] { myVehicle.Lat, myVehicle.Lng }, new[] { r.PickupLat, r.PickupLng }, new[] { r.DropoffLat, r.DropoffLng } };
+                        roadColor = "#2563EB";
+                    }
                 }
                 else if (r.Status == "ONGOING")
                 {
                     DriverActiveRentLabel.Text = $"Routing to {r.DropoffLocation} (₱{r.FareAmount})";
                     DriverRentActionBtnText.Text = "Done Renting";
                     if (myVehicle != null)
-                        polyline = new[] { new[] { myVehicle.Lat, myVehicle.Lng }, new[] { r.DropoffLat, r.DropoffLng } };
+                    {
+                        roadRoute = new[] { new[] { myVehicle.Lat, myVehicle.Lng }, new[] { r.DropoffLat, r.DropoffLng } };
+                        roadColor = "#047857";
+                    }
                 }
                 else if (r.Status == "ARRIVED")
                 {
@@ -324,8 +335,24 @@ public partial class HomePage : ContentPage
                         {
                             followLat = rentedVeh.Lat;
                             followLng = rentedVeh.Lng;
+                            if (r.Status == "ACCEPTED")
+                            {
+                                roadRoute = new[] { new[] { rentedVeh.Lat, rentedVeh.Lng }, new[] { r.PickupLat, r.PickupLng }, new[] { r.DropoffLat, r.DropoffLng } };
+                                roadColor = "#2563EB";
+                            }
+                            else if (r.Status == "ONGOING")
+                            {
+                                roadRoute = new[] { new[] { rentedVeh.Lat, rentedVeh.Lng }, new[] { r.DropoffLat, r.DropoffLng } };
+                                roadColor = "#047857";
+                            }
                         }
                     }
+                    pins.Add(new
+                    {
+                        kind = "STOP", id = r.Id + 9000, lat = r.DropoffLat, lng = r.DropoffLng,
+                        emoji = "🏁", topText = r.DropoffLocation,
+                        labelColor = "#047857", borderColor = "#047857", zIndex = 400
+                    });
                 }
             }
             else if (!_isRentSearching)
@@ -334,7 +361,7 @@ public partial class HomePage : ContentPage
             }
         }
 
-        var payloadJson = JsonSerializer.Serialize(new { pins, lockedPolyline = polyline, followLat, followLng });
+        var payloadJson = JsonSerializer.Serialize(new { pins, lockedPolyline = polyline, roadRoute, roadColor, followLat, followLng });
         await EvalMapJsAsync($"renderLiveState({payloadJson})");
 
         FriendsCollection.ItemsSource = state.Friends.Select(f =>
