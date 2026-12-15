@@ -92,6 +92,9 @@ CREATE TABLE rentals (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Ensure clean slate even if tables already exist
+TRUNCATE TABLE rentals, friendships, route_stops, vehicles, todas, users RESTART IDENTITY CASCADE;
+
 -- Seed Lipa City TODAs & Terminals
 INSERT INTO todas (name, vehicle_type, route_name, area_name, lat, lng, capacity, parked_inside, etd_seconds, queue_left) VALUES
 ('SM Lipa TODA', 'TRICYCLE', 'SM City Lipa → Sabang / Big Ben', 'SM City Lipa', 13.9412, 121.1585, 4, 3, 120, 4),
