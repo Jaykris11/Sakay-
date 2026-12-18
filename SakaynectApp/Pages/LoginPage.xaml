@@ -208,6 +208,16 @@
                                 </Border>
                             </VerticalStackLayout>
 
+                            <!-- TODA / route (Driver Sign Up only) -->
+                            <VerticalStackLayout x:Name="TodaPickerGroup" IsVisible="False" Spacing="4">
+                                <Label Text="Your TODA / route (Lipa City)" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
+                                <Border Stroke="{StaticResource SakayBorder}" StrokeThickness="1.2" BackgroundColor="#FAFAFA" Padding="12,2">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                    <Picker x:Name="TodaPicker" Title="Choose your TODA" TextColor="{StaticResource SakayTextDark}" BackgroundColor="Transparent" />
+                                </Border>
+                                <Label x:Name="TodaRouteHint" Text="" FontSize="11" TextColor="{StaticResource SakayTextMuted}" />
+                            </VerticalStackLayout>
+
                             <!-- Email -->
                             <VerticalStackLayout Spacing="4">
                                 <Label Text="Email" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource SakayTextDark}" />
@@ -263,6 +273,9 @@
                                     </Label.GestureRecognizers>
                                 </Label>
                             </HorizontalStackLayout>
+
+                            <!-- Sample accounts quick-fill (login mode only) -->
+                            <VerticalStackLayout x:Name="SampleAccountsHost" Spacing="6" Margin="0,8,0,0" />
                         </VerticalStackLayout>
                     </Grid>
                 </Border>

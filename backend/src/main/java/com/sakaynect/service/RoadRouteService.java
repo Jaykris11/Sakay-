@@ -104,6 +104,12 @@ public class RoadRouteService {
         }
     }
 
+    /** Standard per-passenger fare for a whole one-way trip on this route. */
+    public int farePerPax(String routeName, String vehicleType) {
+        double km = PathUtil.lengthMeters(getRoute(routeName)) / 2000.0;
+        return FareCalculator.perPassenger(vehicleType, Math.max(0.5, km));
+    }
+
     public synchronized Map<String, double[][]> allRoutes() {
         Map<String, double[][]> m = new HashMap<>();
         for (String name : SimulationService.ROUTE_WAYPOINTS.keySet()) m.put(name, entry(name).pts);

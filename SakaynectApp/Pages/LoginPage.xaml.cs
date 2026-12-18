@@ -6,6 +6,33 @@ public partial class LoginPage : ContentPage
 {
     private readonly AuthApiService _authApi;
     private string _selectedRole = "COMMUTER";
+    private bool _sampleOpen;
+
+    // The real Lipa TODAs (names must match the todas table in sql/schema.sql)
+    private static readonly (string Display, string Type, string Toda, string Route)[] LipaTodas =
+    {
+        ("SM Lipa TODA • Tricycle", "TRICYCLE", "SM Lipa TODA", "SM City Lipa → Sabang / Big Ben"),
+        ("Plaza TODA • Tricycle", "TRICYCLE", "Plaza TODA", "Lipa Public Market → DLSL Marawoy"),
+        ("Lipa–Robinsons Assoc. • Jeepney", "JEEPNEY", "Lipa–Robinsons Assoc.", "SM City Lipa → Robinsons Lipa"),
+        ("Lipa–Tambo Assoc. • Jeepney", "JEEPNEY", "Lipa–Tambo Assoc.", "Lipa Public Market → Tambo Exit"),
+        ("Lipa Grand Terminal • Bus", "BUS", "Lipa Grand Terminal", "SM Lipa → STAR Tollway Express"),
+    };
+
+    // Sample accounts from sql/schema.sql (password for all of them: password123)
+    private static readonly (string Name, string Email, string Tag)[] SampleCommuters =
+    {
+        ("Juan", "juan@sakay.ph", "commuter"), ("Ana", "ana@sakay.ph", "commuter"), ("Marco", "marco@sakay.ph", "commuter"),
+        ("Bea", "bea@sakay.ph", "commuter"), ("Carlo", "carlo@sakay.ph", "commuter"),
+    };
+
+    private static readonly (string Name, string Email, string Tag)[] SampleDrivers =
+    {
+        ("Kuya Jun", "kuya.jun@sakay.ph", "TRI-101"), ("Mang Ed", "mang.ed@sakay.ph", "TRI-102"),
+        ("Kuya Rico", "kuya.rico@sakay.ph", "TRI-201"), ("Mang Noel", "mang.noel@sakay.ph", "TRI-202"),
+        ("Kuya Ben", "kuya.ben@sakay.ph", "JEP-301"), ("Manong Lito", "manong.lito@sakay.ph", "JEP-302"),
+        ("Kuya Dan", "kuya.dan@sakay.ph", "JEP-401"), ("Manong Rey", "manong.rey@sakay.ph", "JEP-402"),
+        ("Ate Liza", "ate.liza@sakay.ph", "BUS-889"), ("Ate May", "ate.may@sakay.ph", "BUS-902"),
+    };
     private bool _isSignUpMode;
     private bool _isBusy;
     private bool _isAnimating;
@@ -14,6 +41,15 @@ public partial class LoginPage : ContentPage
     public LoginPage(AuthApiService authApi)
     {
         InitializeComponent();
+
+        foreach (var t in LipaTodas) TodaPicker.Items.Add(t.Display);
+        TodaPicker.SelectedIndex = 2;
+        TodaPicker.SelectedIndexChanged += (_, _) =>
+        {
+            int i = TodaPicker.SelectedIndex;
+            TodaRouteHint.Text = i >= 0 ? $"Route: {LipaTodas[i].Route}" : "";
+        };
+        TodaRouteHint.Text = $"Route: {LipaTodas[2].Route}";
         _authApi = authApi;
         SizeChanged += OnPageSizeChanged;
     }
@@ -233,6 +269,8 @@ public partial class LoginPage : ContentPage
 
         FullNameGroup.IsVisible = _isSignUpMode;
         VehiclePlateGroup.IsVisible = _isSignUpMode && isDriver;
+        TodaPickerGroup.IsVisible = _isSignUpMode && isDriver;
+        BuildSampleAccounts();
     }
 
     private async void OnToggleModeTapped(object? sender, TappedEventArgs e)
@@ -242,6 +280,50 @@ public partial class LoginPage : ContentPage
         HideStatus();
         UpdateFormTexts();
         await AnimateFormEntranceAsync();
+    }
+
+    private void BuildSampleAccounts()
+    {
+        SampleAccountsHost.Children.Clear();
+        SampleAccountsHost.IsVisible = !_isSignUpMode;
+        if (_isSignUpMode) return;
+
+        bool driver = _selectedRole == "DRIVER";
+        var header = new Label
+        {
+            Text = (_sampleOpen ? "▾ " : "▸ ") + "🧪 Sample accounts (tap one to fill the form)",
+            FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#475569")
+        };
+        var headerTap = new TapGestureRecognizer();
+        headerTap.Tapped += (_, _) => { _sampleOpen = !_sampleOpen; BuildSampleAccounts(); };
+        header.GestureRecognizers.Add(headerTap);
+        SampleAccountsHost.Add(header);
+        if (!_sampleOpen) return;
+
+        SampleAccountsHost.Add(new Label { Text = "Password for every sample account: password123", FontSize = 11, TextColor = Color.FromArgb("#94A3B8") });
+
+        var wrap = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Start };
+        foreach (var (name, email, tag) in driver ? SampleDrivers : SampleCommuters)
+        {
+            var chip = new Border
+            {
+                BackgroundColor = Color.FromArgb("#F1F5F9"), Stroke = Color.FromArgb("#E2E8F0"), StrokeThickness = 1,
+                Padding = new Thickness(11, 7), Margin = new Thickness(0, 0, 8, 8),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(14) },
+                Content = new Label { Text = driver ? $"{name} · {tag}" : name, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#0F2954") }
+            };
+            string e = email;
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += (_, _) =>
+            {
+                EmailEntry.Text = e;
+                PasswordEntry.Text = "password123";
+                ShowStatus($"Filled {e} — now tap Log In.", isError: false);
+            };
+            chip.GestureRecognizers.Add(tap);
+            wrap.Add(chip);
+        }
+        SampleAccountsHost.Add(wrap);
     }
 
     private void OnTogglePasswordTapped(object? sender, TappedEventArgs e)
@@ -279,10 +361,10 @@ public partial class LoginPage : ContentPage
                 email,
                 password,
                 _selectedRole,
-                _selectedRole == "DRIVER" ? "JEEPNEY" : null,
+                _selectedRole == "DRIVER" ? LipaTodas[Math.Max(0, TodaPicker.SelectedIndex)].Type : null,
                 VehiclePlateEntry.Text?.Trim(),
-                _selectedRole == "DRIVER" ? "Cubao–Divisoria Assoc." : null,
-                _selectedRole == "DRIVER" ? "Cubao → Divisoria" : null)
+                _selectedRole == "DRIVER" ? LipaTodas[Math.Max(0, TodaPicker.SelectedIndex)].Toda : null,
+                _selectedRole == "DRIVER" ? LipaTodas[Math.Max(0, TodaPicker.SelectedIndex)].Route : null)
             : await _authApi.LoginAsync(email, password, _selectedRole);
 
         SetBusy(false);

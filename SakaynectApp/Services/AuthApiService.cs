@@ -138,12 +138,14 @@ public record TransitStateResponse(
     RentalDto? PendingRentRequest,
     TripInfoDto? TripInfo,
     BoardEventDto? BoardEvent,
-    double[][]? ActiveRoutePath
+    double[][]? ActiveRoutePath,
+    string? MyBoardedPlate
 );
 
 public class AuthApiService
 {
     private readonly HttpClient _httpClient;
+    public HttpClient Http => _httpClient;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -215,6 +217,26 @@ public class AuthApiService
             return await _httpClient.GetFromJsonAsync<Dictionary<string, double[][]>>("/api/transit/routes", JsonOptions);
         }
         catch { return null; }
+    }
+
+    public async Task<bool> BoardVehicleAsync(string email, string plate)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/ride/board", new { email, plate });
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
+
+    public async Task<bool> LeaveVehicleAsync(string email)
+    {
+        try
+        {
+            var res = await _httpClient.PostAsJsonAsync("/api/transit/ride/leave", new { email });
+            return res.IsSuccessStatusCode;
+        }
+        catch { return false; }
     }
 
     public async Task<bool> UpdateDriverOccupancyAsync(string plate, int passengers)

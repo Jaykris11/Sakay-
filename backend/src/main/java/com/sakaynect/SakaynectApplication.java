@@ -27,7 +27,7 @@ public class SakaynectApplication {
     public CommandLineRunner ensureDemoPasswords(UserRepository userRepository, BCryptPasswordEncoder encoder) {
         return args -> {
             List<String> demoEmails = List.of(
-                "juan@sakay.ph", "ana@sakay.ph", "marco@sakay.ph",
+                "juan@sakay.ph", "ana@sakay.ph", "marco@sakay.ph", "bea@sakay.ph", "carlo@sakay.ph",
                 "kuya.jun@sakay.ph", "mang.ed@sakay.ph",
                 "kuya.rico@sakay.ph", "mang.noel@sakay.ph",
                 "kuya.ben@sakay.ph", "manong.lito@sakay.ph",

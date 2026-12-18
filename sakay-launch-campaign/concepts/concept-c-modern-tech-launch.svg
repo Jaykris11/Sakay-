@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <filter id="grainC" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.80" numOctaves="3" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.05 0" in="noise"/>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <filter id="shadowC" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#091F14" flood-opacity="0.55"/>
+    </filter>
+    <!-- Official SAKAY Wordmark in Warm Cream -->
+    <g id="sakay-logo-cream">
+      <g fill="#F4F1E5">
+        <path d="M 46,84 C 46,56 80,44 134,44 C 174,44 202,56 208,76 C 212,90 199,102 181,100 C 162,97 148,88 128,88 C 106,88 95,95 95,105 C 95,116 108,122 136,128 L 158,133 C 196,141 214,160 214,196 C 214,236 178,260 126,260 C 84,260 54,242 48,216 C 44,200 58,188 76,192 C 91,195 103,214 128,214 C 150,214 162,205 162,193 C 162,181 150,175 124,169 L 102,164 C 64,156 46,132 46,84 Z"/>
+        <path fill-rule="evenodd" d="M 276,48 L 340,48 C 354,48 364,56 368,70 L 404,230 C 408,246 396,258 376,258 L 352,258 C 338,258 330,250 327,236 L 322,214 L 294,214 L 289,236 C 286,250 278,258 264,258 L 240,258 C 220,258 208,246 212,230 L 248,70 C 252,56 262,48 276,48 Z M 278,94 C 273,94 269,98 268,104 L 264,140 C 263,146 267,150 273,150 L 297,150 C 301,150 303,147 303,142 L 303,102 C 303,97 300,94 295,94 Z M 321,94 C 316,94 313,97 313,102 L 313,142 C 313,147 315,150 319,150 L 343,150 C 349,150 353,146 352,140 L 348,104 C 347,98 343,94 338,94 Z"/>
+        <path d="M 426,66 C 426,54 436,46 452,46 L 466,46 C 482,46 490,54 490,66 L 490,128 L 536,58 C 544,46 558,42 574,48 C 590,54 594,70 584,84 L 532,150 L 590,224 C 600,237 594,254 578,258 C 562,262 548,256 538,242 L 490,178 L 490,238 C 490,250 482,258 466,258 L 452,258 C 436,258 426,250 426,238 Z"/>
+        <path fill-rule="evenodd" d="M 644,48 L 708,48 C 722,48 732,56 736,70 L 772,230 C 776,246 764,258 744,258 L 720,258 C 706,258 698,250 695,236 L 690,214 L 662,214 L 657,236 C 654,250 646,258 632,258 L 608,258 C 588,258 576,246 580,230 L 616,70 C 620,56 630,48 644,48 Z M 646,94 C 641,94 637,98 636,104 L 632,140 C 631,146 635,150 641,150 L 665,150 C 669,150 671,147 671,142 L 671,102 C 671,97 668,94 663,94 Z M 689,94 C 684,94 681,97 681,102 L 681,142 C 681,147 683,150 687,150 L 711,150 C 717,150 721,146 720,140 L 716,104 C 715,98 711,94 706,94 Z"/>
+        <path d="M 756,68 C 748,54 758,44 776,44 L 794,44 C 808,44 816,52 822,64 L 842,118 L 862,64 C 868,52 876,44 890,44 L 908,44 C 926,44 936,54 928,68 L 870,166 L 870,238 C 870,250 860,258 844,258 L 840,258 C 824,258 814,250 814,238 L 814,166 Z" transform="translate(-6, 0)"/>
+      </g>
+      <path fill="#F4B323" d="M 62,68 C 78,48 110,40 148,41 C 178,42 198,50 205,64 C 188,57 166,53 136,53 C 104,53 78,59 62,68 Z"/>
+    </g>
+    <clipPath id="phoneScreenC">
+      <rect x="0" y="0" width="268" height="546" rx="34"/>
+    </clipPath>
+  </defs>
+
+  <!-- CONCEPT C: MODERN TECH LAUNCH (Deep Forest Green + Architectural Light Beams + Crisp Phone) -->
+  <rect width="1080" height="1350" fill="#124F33"/>
+  <!-- Subtle architectural diagonal light bands (Reference 3 inspiration, flat editorial) -->
+  <polygon points="0,0 440,0 160,1350 0,1350" fill="#176B45" opacity="0.65"/>
+  <polygon points="620,0 1080,0 1080,480 420,920" fill="#0D3C26" opacity="0.55"/>
+
+  <!-- TOP: Official SAKAY Logo -->
+  <use href="#sakay-logo-cream" transform="translate(362, 68) scale(0.38)"/>
+  <text x="540" y="214" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="700" letter-spacing="6" fill="#F4B323">COMING SOON · LIPA CITY</text>
+
+  <!-- CENTER: Sleek Smartphone Showcase + Large Jeepney Mascot emerging in front -->
+  <g transform="translate(598, 256) rotate(-4)" filter="url(#shadowC)">
+    <!-- Device outer frame -->
+    <rect x="-12" y="-12" width="292" height="570" rx="44" fill="#38251C"/>
+    <rect x="-6" y="-6" width="280" height="558" rx="39" fill="#1B130F"/>
+    <!-- Screen -->
+    <g clip-path="url(#phoneScreenC)">
+      <rect width="268" height="546" fill="#F4F1E5"/>
+      <rect x="94" y="12" width="80" height="18" rx="9" fill="#1B130F"/>
+      <!-- Clean Lipa Map Canvas -->
+      <path d="M 0,130 L 268,96 M 0,250 L 268,286 M 0,360 L 268,334 M 84,0 L 66,546 M 192,0 L 208,546" stroke="#176B45" stroke-opacity="0.10" stroke-width="10" fill="none"/>
+      <!-- Route highlight -->
+      <path d="M 48,342 C 92,292 126,260 162,202 C 186,164 205,134 226,104" fill="none" stroke="#176B45" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="48" cy="342" r="9" fill="#F4B323" stroke="#176B45" stroke-width="3"/>
+      <circle cx="226" cy="104" r="9" fill="#176B45"/>
+      <!-- Top Bar -->
+      <rect x="18" y="44" width="232" height="42" rx="21" fill="#FFFFFF"/>
+      <circle cx="42" cy="65" r="9" fill="#176B45"/>
+      <text x="60" y="70" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="800" fill="#38251C">Lipa City, Batangas</text>
+      <!-- App Bottom Card -->
+      <rect x="18" y="388" width="232" height="136" rx="20" fill="#176B45"/>
+      <rect x="34" y="406" width="82" height="22" rx="11" fill="#F4B323"/>
+      <text x="75" y="421" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="900" fill="#38251C">EARLY ACCESS</text>
+      <text x="34" y="454" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="800" fill="#F4F1E5">Track Your Ride</text>
+      <text x="34" y="480" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F4F1E5" opacity="0.78">Jeepney · TODA · Lipa</text>
+    </g>
+  </g>
+
+  <!-- Golden Yellow Spotlight Disc behind Jeepney Mascot -->
+  <circle cx="388" cy="545" r="230" fill="#F4B323"/>
+  <ellipse cx="395" cy="765" rx="250" ry="26" fill="#091F14" opacity="0.45"/>
+
+  <!-- HERO: Official Supplied Jeepney Mascot emerging boldly in foreground -->
+  <image href="../assets/sakay-mascot.png" x="56" y="320" width="675" height="515" preserveAspectRatio="xMidYMid meet" filter="url(#shadowC)"/>
+
+  <!-- BOTTOM: Crisp Product-Launch Typography -->
+  <text x="540" y="924" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="68" font-weight="900" letter-spacing="-1.5" fill="#F4F1E5">SAKAY IS COMING</text>
+  <text x="540" y="998" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="68" font-weight="900" letter-spacing="-1.5" fill="#F4B323">TO LIPA.</text>
+
+  <text x="540" y="1056" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="600" letter-spacing="1.2" fill="#F4F1E5" opacity="0.88">Be among the first to experience SAKAY.</text>
+
+  <text x="540" y="1118" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" font-weight="800" letter-spacing="3.5" fill="#F4B323">EARLY TESTING STARTS DECEMBER 29, 2026</text>
+
+  <!-- High-Contrast Golden Yellow CTA Pill -->
+  <rect x="305" y="1154" width="470" height="74" rx="37" fill="#F4B323"/>
+  <text x="540" y="1200" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="25" font-weight="900" letter-spacing="4" fill="#38251C">JOIN THE WAITLIST</text>
+
+  <text x="540" y="1272" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="800" letter-spacing="5" fill="#F4F1E5" opacity="0.72">LIPA AREAS ONLY</text>
+
+  <rect width="1080" height="1350" fill="#FFFFFF" filter="url(#grainC)" pointer-events="none"/>
+</svg>

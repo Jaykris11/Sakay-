@@ -45,6 +45,7 @@ public class Toda {
     public double getLng() { return lng; }
     public int getCapacity() { return capacity; }
     public int getParkedInside() { return parkedInside; }
+    public void setCapacity(int capacity) { this.capacity = capacity; }
     public void setParkedInside(int parkedInside) { this.parkedInside = parkedInside; }
     public int getEtdSeconds() { return etdSeconds; }
     public void setEtdSeconds(int etdSeconds) { this.etdSeconds = etdSeconds; }

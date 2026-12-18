@@ -20,12 +20,19 @@ public partial class HomePage : ContentPage
     private bool _driverIsRiding;
     private bool _notifiedArrival;
     private bool _isRentSearching;
+    private readonly HashSet<long> _ratedRentalIds = new();
+    private DateTime _rentOptimisticUntil = DateTime.MinValue;
+    private DateTime _arrivedAt = DateTime.MinValue;
+    private string _arrivedKey = "";
+    private string _rentBannerDismissedKey = "";
     private bool _isMapReady;
     private Dictionary<string, double[][]>? _routes;
     private DateTime _routesFetchedAt = DateTime.MinValue;
     private int _lastBoardSeq = -1;
     private int _boardNotifToken;
     private DateTime _rideLockUntil = DateTime.MinValue;
+    private string? _myBoardedPlate;
+    private bool _rideCardExpanded;
 
     // Verified Lipa City, Batangas Landmarks (SM Lipa 13.9546,121.1634 & Robinsons 13.9435,121.1503)
     private static readonly Dictionary<string, (double Lat, double Lng)> LipaPlaces = new()
@@ -47,6 +54,7 @@ public partial class HomePage : ContentPage
 
         CommuterTopBar.IsVisible = !_isDriver;
         DriverTopBar.IsVisible = _isDriver;
+        RideStartButton.IsVisible = _isDriver;
 
         ProfileNameLabel.Text = user.FullName ?? "User";
         ProfileEmailLabel.Text = user.Email ?? "";
@@ -83,6 +91,7 @@ public partial class HomePage : ContentPage
         RentDropoffPicker.SelectedIndex = 3; // DLSL
 
         LoadOpenStreetMap();
+        InitNotify();   // optional alert layer (see HomePage.Notify.cs)
     }
 
     private async void LoadOpenStreetMap()
@@ -146,16 +155,17 @@ public partial class HomePage : ContentPage
                 {
                     _latestState = state;
                     await MainThread.InvokeOnMainThreadAsync(async () => await PushStateToMapAsync(state));
+                    _ = NotifyTickAsync(state);   // optional alert layer
                 }
                 await Task.Delay(4000);
             }
         });
     }
 
-    private static object MakePin(string key, string kind, long id, double lat, double lng, string emoji, string top,
-        string? sub = null, string? subColor = null, string labelColor = "#0F2954", string borderColor = "#0F2954",
-        string? vstate = null, string? badge = null, int z = 0, bool selected = false)
-        => new { key, kind, id, lat, lng, emoji, topText = top, subText = sub, subColor, labelColor, borderColor, state = vstate, badge, zIndex = z, selected };
+    private static object MakePin(string key, string kind, long id, double lat, double lng, string icon, string top,
+        string? sub = null, string? subColor = null, string labelColor = "#0F2954", string? borderColor = null,
+        string? vstate = null, string? badge = null, int z = 0, bool selected = false, int? count = null)
+        => new { key, kind, id, lat, lng, icon, topText = top, subText = sub, subColor, labelColor, borderColor, state = vstate, badge, zIndex = z, selected, count };
 
     private object BuildVehiclePin(VehicleDto v, string top, bool mine, FriendLocationDto? friend)
     {
@@ -172,7 +182,7 @@ public partial class HomePage : ContentPage
             subColor = v.IsRiding ? "#047857" : "#64748B";
         }
         string border = mine ? "#2563EB" : (friend != null ? "#7C3AED" : "#2563EB");
-        return MakePin($"V:{v.Id}", "VEHICLE", v.Id, v.Lat, v.Lng, GetEmoji(v.VehicleType), top, sub, subColor,
+        return MakePin($"V:{v.Id}", "VEHICLE", v.Id, v.Lat, v.Lng, GetIcon(v.VehicleType), top, sub, subColor,
             labelColor: top == "FULL" ? "#DC2626" : "#0F2954", borderColor: border,
             vstate: v.IsRiding ? "riding" : "parked", badge: friend != null ? "👋" : null,
             z: mine ? 1000 : (friend != null ? 600 : 100),
@@ -212,6 +222,7 @@ public partial class HomePage : ContentPage
             var myVehicle = state.Vehicles.FirstOrDefault(v => string.Equals(v.Plate, _user.VehiclePlate, StringComparison.OrdinalIgnoreCase));
             var r = state.ActiveRental;
             bool renting = r != null && (r.Status == "ACCEPTED" || r.Status == "ONGOING" || r.Status == "ARRIVED");
+            _driverRenting = renting;
 
             if (myVehicle != null)
             {
@@ -248,15 +259,18 @@ public partial class HomePage : ContentPage
 
             foreach (var s in state.Stops.Where(s => s.RouteName == lockedRoute))
             {
-                pins.Add(MakePin($"S:{s.Id}", "STOP", s.Id, s.Lat, s.Lng, "🙋", $"{s.WaitingCount} waiting",
-                    borderColor: s.WaitingCount > 0 ? "#0F2954" : "#94A3B8", z: 50));
+                pins.Add(MakePin($"S:{s.Id}", "STOP", s.Id, s.Lat, s.Lng, "PERSON", s.Name,
+                    sub: $"{s.WaitingCount} waiting", subColor: s.WaitingCount > 0 ? "#EA580C" : "#94A3B8",
+                    z: 50, count: s.WaitingCount));
             }
 
             // Subtle Rent Notification Pill for Driver
             if (state.PendingRentRequest != null && state.ActiveRental == null)
             {
                 var req = state.PendingRentRequest;
-                DriverRentToastText.Text = $"Rent: {req.PassengerCount} pax • {req.PickupLocation} → {req.DropoffLocation} (₱{req.FareAmount})";
+                DriverRentToastText.Text = $"{req.PickupLocation} → {req.DropoffLocation}";
+                DriverRentMetaLabel.Text = $"{req.PassengerCount} passenger{(req.PassengerCount == 1 ? "" : "s")} • {req.VehicleType.ToLowerInvariant()}";
+                DriverRentFareLabel.Text = $"₱{req.FareAmount}";
                 DriverRentToast.IsVisible = true;
             }
             else
@@ -269,28 +283,38 @@ public partial class HomePage : ContentPage
                 DriverActiveRentBar.IsVisible = true;
                 if (r.Status == "ACCEPTED")
                 {
-                    pins.Add(MakePin($"P:{r.Id}", "STOP", r.Id, r.PickupLat, r.PickupLng, "🙋", $"Pickup: {r.CommuterName}",
+                    pins.Add(MakePin($"P:{r.Id}", "STOP", r.Id, r.PickupLat, r.PickupLng, "PERSON", $"Pickup: {r.CommuterName}",
                         labelColor: "#2563EB", borderColor: "#2563EB", z: 400));
                 }
-                pins.Add(MakePin($"D:{r.Id}", "STOP", r.Id + 9000, r.DropoffLat, r.DropoffLng, "🏁", r.DropoffLocation,
+                pins.Add(MakePin($"D:{r.Id}", "STOP", r.Id + 9000, r.DropoffLat, r.DropoffLng, "FLAG", r.DropoffLocation,
                     labelColor: "#047857", borderColor: "#047857", z: 400));
+
+                DriverRentPaxLabel.Text = r.PassengerCount.ToString();
+                DriverRentFareTotalLabel.Text = $"₱{r.FareAmount}";
+                DriverRentKmLabel.Text = state.TripInfo is { Mode: "RENT" } ti ? $"{ti.KmToGo:0.0} km" : "—";
 
                 if (r.Status == "ACCEPTED")
                 {
+                    DriverRentPhaseLabel.Text = "PICKING UP";
                     DriverActiveRentLabel.Text = $"Picking up {r.CommuterName} at {r.PickupLocation}";
                     DriverRentActionBtnText.Text = "Start Rent Trip";
+                    DriverRentActionBtn.BackgroundColor = Color.FromArgb("#2563EB");
                     route = RentPathPayload(r, state.ActiveRoutePath, "#2563EB");
                 }
                 else if (r.Status == "ONGOING")
                 {
-                    DriverActiveRentLabel.Text = $"Routing to {r.DropoffLocation} (₱{r.FareAmount})";
+                    DriverRentPhaseLabel.Text = "ON TRIP";
+                    DriverActiveRentLabel.Text = $"Heading to {r.DropoffLocation}";
                     DriverRentActionBtnText.Text = "Done Renting";
+                    DriverRentActionBtn.BackgroundColor = Color.FromArgb("#047857");
                     route = RentPathPayload(r, state.ActiveRoutePath, "#047857");
                 }
                 else if (r.Status == "ARRIVED")
                 {
+                    DriverRentPhaseLabel.Text = "ARRIVED";
                     DriverActiveRentLabel.Text = $"Arrived at {r.DropoffLocation}!";
                     DriverRentActionBtnText.Text = "Done Renting";
+                    DriverRentActionBtn.BackgroundColor = Color.FromArgb("#047857");
                     if (!_notifiedArrival)
                     {
                         _notifiedArrival = true;
@@ -306,7 +330,7 @@ public partial class HomePage : ContentPage
                 if (_driverIsRiding) route = RoutePayload(lockedRoute, "#2563EB");
             }
 
-            UpdateDriverTripPanel(_driverIsRiding || renting ? state.TripInfo : null);
+            UpdateDriverTripPanel(_driverIsRiding && !renting ? state.TripInfo : null);
             await HandleBoardEventAsync(state.BoardEvent);
         }
         else
@@ -317,6 +341,9 @@ public partial class HomePage : ContentPage
             if (r != null && !string.IsNullOrEmpty(r.DriverPlate))
                 rentedVeh = state.Vehicles.FirstOrDefault(v => string.Equals(v.Plate, r.DriverPlate, StringComparison.OrdinalIgnoreCase));
             bool rentLive = r != null && rentedVeh != null && (r.Status == "ACCEPTED" || r.Status == "ONGOING" || r.Status == "ARRIVED");
+            VehicleDto? boardedVeh = string.IsNullOrEmpty(state.MyBoardedPlate)
+                ? null : state.Vehicles.FirstOrDefault(v => string.Equals(v.Plate, state.MyBoardedPlate, StringComparison.OrdinalIgnoreCase));
+            _myBoardedPlate = boardedVeh?.Plate;
             VehicleDto? followed = _followingVehicleId.HasValue
                 ? state.Vehicles.FirstOrDefault(v => v.Id == _followingVehicleId.Value) : null;
 
@@ -324,8 +351,12 @@ public partial class HomePage : ContentPage
                 (_activeRoute == "ALL" || t.RouteName == _activeRoute) &&
                 (_activeVehicleType == "ALL" || t.VehicleType == _activeVehicleType)))
             {
-                pins.Add(MakePin($"T:{t.Id}", "TODA", t.Id, t.Lat, t.Lng, GetEmoji(t.VehicleType),
-                    $"TODA • {t.ParkedInside}/{t.Capacity}", z: 10));
+                string noun = TodaNoun(t.VehicleType);
+                bool none = t.ParkedInside <= 0;
+                pins.Add(MakePin($"T:{t.Id}", "TODA", t.Id, t.Lat, t.Lng, "TODA",
+                    $"{t.Name} • {t.ParkedInside}/{t.Capacity} {noun}",
+                    sub: none ? "None available right now" : $"{t.ParkedInside} ready to go",
+                    subColor: none ? "#DC2626" : "#1E3A8A", z: 10));
             }
 
             foreach (var v in state.Vehicles)
@@ -334,7 +365,10 @@ public partial class HomePage : ContentPage
                 bool passesFilter =
                     (_activeRoute == "ALL" || v.RouteName == _activeRoute) &&
                     (_activeVehicleType == "ALL" || v.VehicleType == _activeVehicleType);
-                bool forced = friend != null || (rentedVeh != null && v.Id == rentedVeh.Id) || (followed != null && v.Id == followed.Id);
+                bool forced = friend != null || (rentedVeh != null && v.Id == rentedVeh.Id) || (followed != null && v.Id == followed.Id)
+                    || (boardedVeh != null && v.Id == boardedVeh.Id);
+                // A vehicle that is not riding is still sitting inside its TODA; it only appears on the map once it leaves
+                if (!v.IsRiding && !forced) continue;
                 if (!passesFilter && !forced) continue;
 
                 bool full = v.Passengers >= v.Capacity;
@@ -344,6 +378,8 @@ public partial class HomePage : ContentPage
             // Blue dot: sits at the pickup spot, and rides with the vehicle once the driver starts the trip
             if (r != null && rentedVeh != null && (r.Status == "ONGOING" || r.Status == "ARRIVED"))
                 dot = new { lat = rentedVeh.Lat, lng = rentedVeh.Lng };
+            else if (boardedVeh != null)
+                dot = new { lat = boardedVeh.Lat, lng = boardedVeh.Lng };   // you are inside this vehicle
             else if (r != null && (r.Status == "SEARCHING" || r.Status == "ACCEPTED"))
                 dot = new { lat = r.PickupLat, lng = r.PickupLng };
 
@@ -353,6 +389,12 @@ public partial class HomePage : ContentPage
                 focusFollow = true;
                 if (r.Status == "ACCEPTED") route = RentPathPayload(r, state.ActiveRoutePath, "#2563EB");
                 else if (r.Status == "ONGOING") route = RentPathPayload(r, state.ActiveRoutePath, "#047857");
+            }
+            else if (boardedVeh != null)
+            {
+                focusKey = $"V:{boardedVeh.Id}";
+                focusFollow = true;
+                if (boardedVeh.IsRiding) route = RoutePayload(boardedVeh.RouteName, "#2563EB");
             }
             else if (followed != null)
             {
@@ -368,11 +410,15 @@ public partial class HomePage : ContentPage
                 if (r.Status == "COMPLETED")
                 {
                     CommuterRentStatusBanner.IsVisible = false;
-                    RateModalOverlay.IsVisible = true;
+                    if (!_ratedRentalIds.Contains(r.Id)) RateModalOverlay.IsVisible = true;
                 }
                 else
                 {
-                    CommuterRentStatusBanner.IsVisible = true;
+                    // "You have arrived" only stays 8 s; any status can be dismissed by tapping it
+                    string key = $"{r.Id}:{r.Status}";
+                    if (r.Status == "ARRIVED" && _arrivedKey != key) { _arrivedKey = key; _arrivedAt = DateTime.UtcNow; }
+                    bool expired = r.Status == "ARRIVED" && (DateTime.UtcNow - _arrivedAt).TotalSeconds > 8;
+                    CommuterRentStatusBanner.IsVisible = !expired && _rentBannerDismissedKey != key;
                     RentSearchSpinner.IsRunning = r.Status == "SEARCHING";
                     RentSearchSpinner.IsVisible = r.Status == "SEARCHING";
                     CommuterRentStatusText.Text = r.Status switch
@@ -383,12 +429,14 @@ public partial class HomePage : ContentPage
                         "ARRIVED" => $"You have arrived at {r.DropoffLocation}!",
                         _ => ""
                     };
-                    pins.Add(MakePin($"D:{r.Id}", "STOP", r.Id + 9000, r.DropoffLat, r.DropoffLng, "🏁", r.DropoffLocation,
+                    pins.Add(MakePin($"D:{r.Id}", "STOP", r.Id + 9000, r.DropoffLat, r.DropoffLng, "FLAG", r.DropoffLocation,
                         labelColor: "#047857", borderColor: "#047857", z: 400));
                 }
             }
-            else if (!_isRentSearching)
+            else if (DateTime.UtcNow > _rentOptimisticUntil)
             {
+                // no active rental on the server any more (finished, rated, declined, cancelled): nothing may stay on screen
+                _isRentSearching = false;
                 CommuterRentStatusBanner.IsVisible = false;
             }
         }
@@ -416,13 +464,16 @@ public partial class HomePage : ContentPage
     {
         if (t == null)
         {
-            DriverTripPanel.IsVisible = false;
+            // Ride just started and the first update has not arrived yet
+            TripPanelTitle.Text = "🟢 ON RIDE";
+            TripPanelRouteLabel.Text = _user.LockedRoute ?? "";
+            TripStopBtn.IsVisible = true;
             return;
         }
-        DriverTripPanel.IsVisible = true;
         bool rent = t.Mode == "RENT";
         TripPanelTitle.Text = rent ? "🚗 RENT TRIP" : "🟢 ON RIDE";
         TripPanelRouteLabel.Text = t.RouteName;
+        TripStopBtn.IsVisible = !rent;
         TripPassengersLabel.Text = rent ? $"{t.Passengers}" : $"{t.Passengers}/{t.Capacity}";
         TripBoardedLabel.Text = rent ? "—" : $"{t.Boarded}";
         TripKmLabel.Text = $"{t.KmToGo:0.0} km";
@@ -502,9 +553,9 @@ public partial class HomePage : ContentPage
 
     private void UpdateSelectedCard()
     {
-        if (_latestState == null || string.IsNullOrEmpty(_selectedKind))
+        if (_latestState == null || string.IsNullOrEmpty(_selectedKind) || (_isDriver && (_driverIsRiding || _driverRenting)))
         {
-            SelectedDetailCard.IsVisible = false;
+            SelectedDetailCard.IsVisible = false;   // the driver's ride panel takes over while riding
             return;
         }
 
@@ -515,9 +566,9 @@ public partial class HomePage : ContentPage
             SelectedDetailCard.IsVisible = true;
             DetailTitleLabel.Text = t.Name;
             DetailSubtitleLabel.Text = $"Route: {t.RouteName}";
-            DetailRightBadge.Text = $"{t.QueueLeft} left in queue";
-            DetailBottomLeft.Text = $"Waiting Inside: {t.ParkedInside}/{t.Capacity}";
-            DetailBottomRight.Text = $"Leaves in {Math.Max(1, t.EtdSeconds / 60)} min";
+            DetailRightBadge.Text = $"{t.ParkedInside} available";
+            DetailBottomLeft.Text = $"{TodaNoun(t.VehicleType)} inside: {t.ParkedInside}/{t.Capacity}";
+            DetailBottomRight.Text = t.ParkedInside <= 0 ? "All are out on the road" : $"{t.ParkedInside} ready to go";
         }
         else if (_selectedKind == "STOP")
         {
@@ -535,15 +586,67 @@ public partial class HomePage : ContentPage
             var v = _latestState.Vehicles.FirstOrDefault(x => x.Id == _selectedId);
             if (v == null) return;
             bool full = v.Passengers >= v.Capacity;
-            var friend = _latestState.FriendLocations.FirstOrDefault(f => string.Equals(f.Plate, v.Plate, StringComparison.OrdinalIgnoreCase));
+            var inside = _latestState.FriendLocations
+                .Where(f => string.Equals(f.Plate, v.Plate, StringComparison.OrdinalIgnoreCase))
+                .Select(f => f.FriendName).ToList();
             SelectedDetailCard.IsVisible = true;
             DetailTitleLabel.Text = $"{v.Label} • {v.Plate}";
-            DetailSubtitleLabel.Text = $"Fixed Route: {v.RouteName}";
-            DetailRightBadge.Text = full ? "FULL" : $"{v.Capacity - v.Passengers} seats left";
-            DetailRightBadge.TextColor = full ? Color.FromArgb("#DC2626") : Color.FromArgb("#047857");
+            DetailSubtitleLabel.Text = $"Route: {v.RouteName}";
+            int seatsLeft = v.Capacity - v.Passengers;
+            DetailRightBadge.Text = full ? "PUNO" : (seatsLeft == 1 ? "1 seat left" : $"{seatsLeft} seats left");
+            DetailRightBadge.TextColor = Color.FromArgb(full ? "#DC2626" : (seatsLeft <= 2 ? "#F97316" : "#047857"));
             DetailBottomLeft.Text = $"Occupancy: {v.Passengers}/{v.Capacity}";
-            DetailBottomRight.Text = friend != null ? $"👋 {friend.FriendName} • {(v.IsRiding ? "riding" : "parked")}" : (v.IsRiding ? "🟢 On ride" : "⚪ Parked");
+            DetailBottomRight.Text = v.IsRiding ? "🟢 On the road" : "⚪ Waiting at TODA";
+            DetailRatingLabel.IsVisible = true;
+            if (_nfyState?.Ratings != null && _nfyState.Ratings.TryGetValue(v.Plate.ToUpperInvariant(), out var rt) && rt.Count > 0)
+            {
+                int full5 = (int)Math.Round(rt.Avg);
+                DetailRatingLabel.Text = $"{new string('★', full5)}{new string('☆', 5 - full5)}  {rt.Avg:0.0} • {rt.Count} rating{(rt.Count == 1 ? "" : "s")}";
+            }
+            else DetailRatingLabel.Text = "☆☆☆☆☆  No ratings yet";
+            DetailFriendsLabel.IsVisible = true;
+            DetailFriendsLabel.Text = inside.Count > 0
+                ? $"👋 Your friend{(inside.Count > 1 ? "s" : "")} inside: {string.Join(", ", inside)}"
+                : "None of your friends are inside";
+            DetailFriendsLabel.TextColor = Color.FromArgb(inside.Count > 0 ? "#7C3AED" : "#94A3B8");
+
+            bool canRide = !_isDriver && v.IsRiding;
+            RideVehicleBtn.IsVisible = canRide;
+            if (canRide)
+            {
+                bool mine = string.Equals(_myBoardedPlate, v.Plate, StringComparison.OrdinalIgnoreCase);
+                RideVehicleBtnText.Text = mine ? "Get off" : "🚌  Ride this vehicle";
+                RideVehicleBtn.BackgroundColor = Color.FromArgb(mine ? "#DC2626" : "#2563EB");
+            }
+            return;
         }
+        DetailFriendsLabel.IsVisible = false;
+        DetailRatingLabel.IsVisible = false;
+        RideVehicleBtn.IsVisible = false;
+    }
+
+    private async void OnRideVehicleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_latestState == null || _selectedKind != "VEHICLE") return;
+        var v = _latestState.Vehicles.FirstOrDefault(x => x.Id == _selectedId);
+        if (v == null || string.IsNullOrEmpty(_user.Email)) return;
+
+        bool mine = string.Equals(_myBoardedPlate, v.Plate, StringComparison.OrdinalIgnoreCase);
+        if (mine)
+        {
+            await _api.LeaveVehicleAsync(_user.Email);
+            _myBoardedPlate = null;
+        }
+        else
+        {
+            await _api.BoardVehicleAsync(_user.Email, v.Plate);
+            _myBoardedPlate = v.Plate;
+            _followingVehicleId = null;
+            SetFollowChip(false);
+            await EvalMapJsAsync("resumeFollow()");
+        }
+        var state = await _api.GetLiveStateAsync(_user.Email, null);
+        if (state != null) { _latestState = state; await PushStateToMapAsync(state); }
     }
 
     private async void OnToggleDriverRideTapped(object? sender, TappedEventArgs e)
@@ -561,10 +664,91 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private bool _driverRenting;
+    private int _rideCardToken;
+
+    // Start Ride button (medium pill) <-> expanded info card with the Stop button, in the same spot
+    private bool _rentLayoutOn;
+
     private void UpdateRideButtonUI()
     {
-        DriverRideToggleBtn.BackgroundColor = _driverIsRiding ? Color.FromArgb("#DC2626") : Color.FromArgb("#047857");
-        DriverRideToggleLabel.Text = _driverIsRiding ? "⏹ Stop Ride" : "▶ Start Ride";
+        ApplyRentLayout(_driverRenting);
+        if (!_driverRenting) _ = AnimateRideCardAsync(_driverIsRiding);
+    }
+
+    // While a rent is accepted the driver sees ONLY the rent card; when it ends everything returns to normal.
+    private void ApplyRentLayout(bool rent)
+    {
+        if (!_isDriver || rent == _rentLayoutOn) return;
+        _rentLayoutOn = rent;
+        _rideCardToken++;                                   // cancel any running Start/Stop animation
+        if (rent)
+        {
+            RideStartButton.IsVisible = false;
+            DriverTripPanel.IsVisible = false;
+            _rideCardExpanded = false;
+            _selectedKind = null;
+            SelectedDetailCard.IsVisible = false;
+            _followingVehicleId = null;
+            SetFollowChip(false);
+        }
+        else
+        {
+            RideStartButton.Opacity = 1; RideStartButton.Scale = 1;
+            DriverTripPanel.Opacity = 1; DriverTripPanel.Scale = 1;
+            RideStartButton.IsVisible = !_driverIsRiding;
+            DriverTripPanel.IsVisible = _driverIsRiding;
+            _rideCardExpanded = _driverIsRiding;
+        }
+    }
+
+    private async Task AnimateRideCardAsync(bool expand)
+    {
+        if (!_isDriver) return;
+        if (expand == _rideCardExpanded) return;
+        _rideCardExpanded = expand;
+        int token = ++_rideCardToken;
+
+        if (expand)
+        {
+            // starting a ride: drop any selected TODA/vehicle card and stop following a friend
+            _selectedKind = null;
+            SelectedDetailCard.IsVisible = false;
+            _followingVehicleId = null;
+            SetFollowChip(false);
+
+            await Task.WhenAll(
+                RideStartButton.FadeToAsync(0, 120, Easing.CubicIn),
+                RideStartButton.ScaleToAsync(0.7, 120, Easing.CubicIn));
+            if (token != _rideCardToken) return;
+            RideStartButton.IsVisible = false;
+
+            DriverTripPanel.AnchorX = 0.5;
+            DriverTripPanel.AnchorY = 1;
+            DriverTripPanel.Opacity = 0;
+            DriverTripPanel.Scale = 0.55;
+            DriverTripPanel.IsVisible = true;
+            await Task.WhenAll(
+                DriverTripPanel.FadeToAsync(1, 200, Easing.CubicOut),
+                DriverTripPanel.ScaleToAsync(1.0, 340, Easing.SpringOut));
+        }
+        else
+        {
+            await Task.WhenAll(
+                DriverTripPanel.FadeToAsync(0, 160, Easing.CubicIn),
+                DriverTripPanel.ScaleToAsync(0.6, 160, Easing.CubicIn));
+            if (token != _rideCardToken) return;
+            DriverTripPanel.IsVisible = false;
+
+            RideStartButton.AnchorX = 0.5;
+            RideStartButton.AnchorY = 1;
+            RideStartButton.Opacity = 0;
+            RideStartButton.Scale = 0.7;
+            RideStartButton.IsVisible = true;
+            await Task.WhenAll(
+                RideStartButton.FadeToAsync(1, 180, Easing.CubicOut),
+                RideStartButton.ScaleToAsync(1.0, 280, Easing.SpringOut));
+        }
     }
 
     private async void OnToggleDriverSeatsTapped(object? sender, TappedEventArgs e)
@@ -639,6 +823,7 @@ public partial class HomePage : ContentPage
 
         RentModalOverlay.IsVisible = false;
         _isRentSearching = true;
+        _rentOptimisticUntil = DateTime.UtcNow.AddSeconds(8);   // keep the banner until the server's first answer
         CommuterRentStatusBanner.IsVisible = true;
         RentSearchSpinner.IsVisible = true;
         RentSearchSpinner.IsRunning = true;
@@ -660,12 +845,20 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private void OnRentBannerTapped(object? sender, TappedEventArgs e)
+    {
+        var r = _latestState?.ActiveRental;
+        if (r != null) _rentBannerDismissedKey = $"{r.Id}:{r.Status}";
+        CommuterRentStatusBanner.IsVisible = false;
+    }
+
     private async void SubmitRating(int stars)
     {
         RateModalOverlay.IsVisible = false;
         var rental = _latestState?.ActiveRental;
         if (rental != null)
         {
+            _ratedRentalIds.Add(rental.Id);   // stops the next poll from re-opening the rating pop-up
             await _api.RateRentalAsync(rental.Id, stars);
             await ShowTripSummaryModalAsync(rental, stars, isDriverView: false);
         }
@@ -807,10 +1000,17 @@ public partial class HomePage : ContentPage
 
     private async void OnLogoutTapped(object? sender, TappedEventArgs e) => await Navigation.PopAsync();
 
-    private static string GetEmoji(string type) => type switch
+    private static string TodaNoun(string type) => type switch
     {
-        "TRICYCLE" => "🛺",
-        "BUS" => "🚌",
-        _ => "🚐"
+        "TRICYCLE" => "trikes",
+        "BUS" => "buses",
+        _ => "jeeps"
+    };
+
+    private static string GetIcon(string type) => type switch
+    {
+        "TRICYCLE" => "TRICYCLE",
+        "BUS" => "BUS",
+        _ => "JEEPNEY"
     };
 }

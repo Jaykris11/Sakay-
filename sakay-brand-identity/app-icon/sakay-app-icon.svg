@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- App Icon Square: Warm Cream with Signature Jeepney-S Monogram -->
+  <rect width="512" height="512" rx="112" fill="#F4F1E5"/>
+  <g id="app-icon-jeepney-s" transform="translate(56, 40) scale(1.78)">
+    <circle cx="82" cy="214" r="17" fill="#38251C"/>
+    <circle cx="82" cy="214" r="7" fill="#F4F1E5"/>
+    <circle cx="154" cy="208" r="19" fill="#38251C"/>
+    <circle cx="154" cy="208" r="8" fill="#F4F1E5"/>
+
+    <path d="M 188 46 C 190 28, 170 20, 134 20 C 84 20, 48 42, 46 78 C 44 112, 74 130, 120 138 C 148 143, 156 150, 154 156 C 152 162, 138 158, 108 154 C 82 150, 56 154, 40 162 C 28 168, 26 178, 28 188 C 32 208, 66 218, 116 218 C 170 218, 202 192, 202 156 C 202 122, 172 104, 124 94 C 98 88, 94 80, 96 72 C 98 62, 114 56, 138 56 C 158 56, 172 62, 180 66 C 186 70, 188 58, 188 46 Z" fill="#38251C"/>
+    <path d="M 182 46 C 182 33, 164 26, 134 26 C 88 26, 54 46, 52 78 C 50 108, 80 124, 124 132 C 154 138, 162 146, 160 158 C 158 167, 138 164, 108 160 C 84 156, 60 160, 46 167 C 36 172, 33 178, 34 186 C 38 202, 68 212, 116 212 C 166 212, 196 188, 196 156 C 196 124, 168 110, 122 100 C 92 94, 88 82, 90 71 C 92 58, 112 50, 138 50 C 160 50, 174 58, 178 60 C 182 62, 182 53, 182 46 Z" fill="#F4B323"/>
+    <path d="M 76 42 C 92 30, 116 25, 140 25 C 164 25, 180 32, 182 43 C 166 38, 114 38, 76 42 Z" fill="#176B45"/>
+
+    <rect x="66" y="52" width="24" height="15" rx="6" transform="rotate(-12 78 59)" fill="#38251C"/>
+    <rect x="70" y="55" width="16" height="9" rx="4" transform="rotate(-12 78 59)" fill="#F4F1E5"/>
+    <path d="M 80 94 L 124 104 L 118 124 L 72 114 Z" fill="#38251C"/>
+    <path d="M 85 98 L 119 106 L 115 119 L 78 111 Z" fill="#F4F1E5"/>
+
+    <rect x="116" y="162" width="32" height="20" rx="6" fill="#38251C"/>
+    <rect x="122" y="166" width="4.2" height="12" rx="2" fill="#F4F1E5"/>
+    <rect x="130" y="166" width="4.2" height="12" rx="2" fill="#F4F1E5"/>
+    <rect x="138" y="166" width="4.2" height="12" rx="2" fill="#F4F1E5"/>
+
+    <circle cx="94" cy="172" r="9.5" fill="#38251C"/>
+    <circle cx="94" cy="172" r="6" fill="#FFFFFF"/>
+    <circle cx="96" cy="171" r="2.4" fill="#38251C"/>
+    <circle cx="168" cy="168" r="9.5" fill="#38251C"/>
+    <circle cx="168" cy="168" r="6" fill="#FFFFFF"/>
+    <circle cx="170" cy="167" r="2.4" fill="#38251C"/>
+
+    <rect x="82" y="188" width="94" height="10" rx="5" fill="#F4F1E5" stroke="#38251C" stroke-width="4"/>
+  </g>
+</svg>

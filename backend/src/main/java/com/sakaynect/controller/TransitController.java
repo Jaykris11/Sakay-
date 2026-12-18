@@ -10,6 +10,7 @@ import com.sakaynect.service.TripTracker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -67,8 +68,12 @@ public class TransitController {
             Rental pendingRentRequest,
             TripInfo tripInfo,
             BoardEvent boardEvent,
-            double[][] activeRoutePath
+            double[][] activeRoutePath,
+            String myBoardedPlate
     ) {}
+
+    public record BoardRequest(String email, String plate) {}
+    public record LeaveRequest(String email) {}
 
     public record OccupancyRequest(String plate, int passengers) {}
     public record RideToggleRequest(String plate, boolean isRiding) {}
@@ -108,12 +113,18 @@ public class TransitController {
         if (driver) {
             v = findDriverVehicle(vehicles, f.getFriendEmail());
         }
-        if (v == null && f.getRidingVehiclePlate() != null) {
+        if (driver && v == null && f.getRidingVehiclePlate() != null) {
             String plate = f.getRidingVehiclePlate();
             v = vehicles.stream().filter(x -> x.getPlate().equalsIgnoreCase(plate)).findFirst().orElse(null);
         }
-        // A commuter friend is only "aboard" while that vehicle is actually out on a ride
-        if (!driver && v != null && !v.isRiding()) v = null;
+        if (!driver) {
+            // A commuter friend is "inside" a vehicle only after they tapped "Ride this vehicle"
+            String aboardPlate = tracker.boardedPlate(f.getFriendEmail());
+            if (aboardPlate != null) {
+                v = vehicles.stream().filter(x -> x.getPlate().equalsIgnoreCase(aboardPlate)).findFirst().orElse(null);
+                if (v != null && !v.isRiding()) v = null;
+            }
+        }
 
         if (v == null) {
             return new FriendLocation(f.getFriendName(), f.getFriendEmail(), f.getRole(),
@@ -121,7 +132,7 @@ public class TransitController {
         }
         String status = driver
                 ? (v.isRiding() ? "Driving " + v.getPlate() + " (on ride)" : "Parked " + v.getPlate() + " (not riding)")
-                : "Riding " + v.getPlate();
+                : "Riding inside " + v.getPlate();
         return new FriendLocation(f.getFriendName(), f.getFriendEmail(), f.getRole(),
                 v.getPlate(), v.getId(), v.getVehicleType(), v.getLabel(),
                 v.getLat(), v.getLng(), v.isRiding(), status);
@@ -133,7 +144,12 @@ public class TransitController {
             @RequestParam(required = false, defaultValue = "") String vehicleType) {
 
         String cleanEmail = email.trim();
-        List<Vehicle> vehicles = vehicleRepository.findAll();
+        List<Vehicle> vehicles = new ArrayList<>(vehicleRepository.findAll());
+        vehicles.addAll(simulationService.snapshotDepartures());   // vehicles that just left a TODA
+        for (Vehicle vv : vehicles) {   // show people who tapped "Ride this vehicle" in the occupancy right away
+            int aboardNow = tracker.countAboard(vv.getPlate());
+            if (aboardNow > vv.getPassengers()) vv.setPassengers(Math.min(vv.getCapacity(), aboardNow));
+        }
         List<RouteStop> stops = stopRepository.findAll();
 
         List<FriendLocation> friendLocations = cleanEmail.isBlank()
@@ -203,9 +219,18 @@ public class TransitController {
             }
         }
 
+        String myBoarded = null;
+        if (!cleanEmail.isBlank()) {
+            String bp = tracker.boardedPlate(cleanEmail);
+            if (bp != null) {
+                boolean stillRiding = vehicles.stream().anyMatch(x -> x.getPlate().equalsIgnoreCase(bp) && x.isRiding());
+                if (stillRiding) myBoarded = bp; else tracker.leave(cleanEmail);
+            }
+        }
+
         return new TransitStateResponse(
                 vehicles, todaRepository.findAll(), stops, friendLocations,
-                activeRental, pendingRentRequest, tripInfo, boardEvent, activeRoutePath);
+                activeRental, pendingRentRequest, tripInfo, boardEvent, activeRoutePath, myBoarded);
     }
 
     @PostMapping("/driver/occupancy")
@@ -216,7 +241,8 @@ public class TransitController {
                         int before = v.getPassengers();
                         int after = Math.max(0, Math.min(v.getCapacity(), req.passengers()));
                         v.setPassengers(after);
-                        if (v.isRiding() && after > before) tracker.addBoarded(v.getPlate(), after - before, "Picked up on the road");
+                        if (v.isRiding() && after > before) tracker.addBoarded(v.getPlate(), after - before, "Picked up on the road",
+                                roads.farePerPax(v.getRouteName(), v.getVehicleType()));
                         return ResponseEntity.ok(vehicleRepository.save(v));
                     })
                     .orElse(ResponseEntity.notFound().build());
@@ -229,11 +255,42 @@ public class TransitController {
             return vehicleRepository.findByPlateIgnoreCase(req.plate())
                     .map(v -> {
                         v.setRiding(req.isRiding());
-                        if (req.isRiding()) tracker.startRide(v.getPlate()); else tracker.stopRide(v.getPlate());
+                        if (req.isRiding()) tracker.startRide(v.getPlate());
+                        else { tracker.stopRide(v.getPlate()); v.setPassengers(0); }   // everyone gets off when the ride stops
                         return ResponseEntity.ok(vehicleRepository.save(v));
                     })
                     .orElse(ResponseEntity.notFound().build());
         }
+    }
+
+    @PostMapping("/ride/board")
+    public ResponseEntity<Map<String, Object>> boardVehicle(@RequestBody BoardRequest req) {
+        if (req.email() == null || req.plate() == null) return ResponseEntity.badRequest().build();
+        String before = tracker.boardedPlate(req.email());
+        tracker.board(req.email(), req.plate());
+        if (before == null || !before.equalsIgnoreCase(req.plate())) {
+            vehicleRepository.findAll().stream()
+                    .filter(v -> v.getPlate().equalsIgnoreCase(req.plate()) && v.isRiding() && v.getDriverEmail() != null)
+                    .findFirst()
+                    .ifPresent(v -> tracker.addBoarded(v.getPlate(), 1, "Passenger boarded",
+                            roads.farePerPax(v.getRouteName(), v.getVehicleType())));
+        }
+        return ResponseEntity.ok(Map.of("ok", true, "plate", req.plate()));
+    }
+
+    @PostMapping("/ride/leave")
+    public ResponseEntity<Map<String, Object>> leaveVehicle(@RequestBody LeaveRequest req) {
+        synchronized (SimulationService.SIM_LOCK) {   // same lock as the simulation tick so the seat count is not overwritten
+            String was = tracker.boardedPlate(req.email());
+            tracker.leave(req.email());
+            if (was != null) {
+                vehicleRepository.findByPlateIgnoreCase(was).ifPresent(v -> {
+                    v.setPassengers(Math.max(0, v.getPassengers() - 1));
+                    vehicleRepository.save(v);
+                });
+            }
+        }
+        return ResponseEntity.ok(Map.of("ok", true));
     }
 
     @PostMapping("/rent/request")

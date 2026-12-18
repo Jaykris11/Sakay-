@@ -43,6 +43,47 @@ public class Vehicle {
 
     public Vehicle() {}
 
+    /** A brand-new, persistable vehicle for a freshly registered driver (id stays null so the DB generates it). */
+    public static Vehicle create(String label, String plate, String type, String toda, String route, String driverEmail,
+                                 int capacity, double lat, double lng, String direction) {
+        Vehicle v = new Vehicle();
+        v.label = label;
+        v.plate = plate;
+        v.vehicleType = type;
+        v.todaName = toda;
+        v.routeName = route;
+        v.driverEmail = driverEmail;
+        v.passengers = 0;
+        v.capacity = capacity;
+        v.lat = lat;
+        v.lng = lng;
+        v.waypointIndex = 0;
+        v.isRiding = false;
+        v.availableForRent = true;
+        v.directionText = direction;
+        return v;
+    }
+
+    /** Non-persistent vehicle used for TODA departures (never saved to the database). */
+    public static Vehicle simulated(long id, String label, String plate, String type, String toda, String route,
+                                    int passengers, int capacity, double lat, double lng, String direction) {
+        Vehicle v = new Vehicle();
+        v.id = id;
+        v.label = label;
+        v.plate = plate;
+        v.vehicleType = type;
+        v.todaName = toda;
+        v.routeName = route;
+        v.passengers = passengers;
+        v.capacity = capacity;
+        v.lat = lat;
+        v.lng = lng;
+        v.isRiding = true;
+        v.availableForRent = false;
+        v.directionText = direction;
+        return v;
+    }
+
     public Long getId() { return id; }
     public String getLabel() { return label; }
     public String getPlate() { return plate; }

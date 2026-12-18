@@ -1,12 +1,17 @@
 package com.sakaynect.controller;
 
+import com.sakaynect.model.Toda;
 import com.sakaynect.model.User;
+import com.sakaynect.model.Vehicle;
+import com.sakaynect.repository.TodaRepository;
 import com.sakaynect.repository.UserRepository;
+import com.sakaynect.repository.VehicleRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -17,10 +22,15 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final VehicleRepository vehicleRepository;
+    private final TodaRepository todaRepository;
 
-    public AuthController(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder) {
+    public AuthController(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder,
+                          VehicleRepository vehicleRepository, TodaRepository todaRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.vehicleRepository = vehicleRepository;
+        this.todaRepository = todaRepository;
     }
 
     public record LoginRequest(String email, String password, String role) {}
@@ -95,14 +105,51 @@ public class AuthController {
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setRole(normalizedRole);
 
+        Vehicle newVehicle = null;
         if ("DRIVER".equals(normalizedRole)) {
-            user.setVehicleType(isBlank(req.vehicleType()) ? "JEEPNEY" : req.vehicleType().trim().toUpperCase());
-            user.setVehiclePlate(isBlank(req.vehiclePlate()) ? "NEW-100" : req.vehiclePlate().trim().toUpperCase());
-            user.setTodaName(isBlank(req.todaName()) ? "Cubao–Divisoria Assoc." : req.todaName().trim());
-            user.setLockedRoute(isBlank(req.lockedRoute()) ? "Cubao → Divisoria" : req.lockedRoute().trim());
+            // A driver always belongs to one of the real Lipa TODAs; type and route come from that TODA.
+            List<Toda> todas = todaRepository.findAll();
+            Toda toda = null;
+            if (!isBlank(req.todaName())) {
+                for (Toda t : todas) if (t.getName().equalsIgnoreCase(req.todaName().trim())) { toda = t; break; }
+            }
+            if (toda == null) {
+                if (!isBlank(req.todaName())) {
+                    return ResponseEntity.badRequest().body(AuthResponse.error("Unknown TODA: " + req.todaName().trim()));
+                }
+                for (Toda t : todas) if ("JEEPNEY".equalsIgnoreCase(t.getVehicleType())) { toda = t; break; }
+                if (toda == null && !todas.isEmpty()) toda = todas.get(0);
+            }
+            if (toda == null) {
+                return ResponseEntity.badRequest().body(AuthResponse.error("No TODAs are set up yet. Run sql/schema.sql first."));
+            }
+
+            String type = toda.getVehicleType().toUpperCase();
+            String plate = isBlank(req.vehiclePlate()) ? null : req.vehiclePlate().trim().toUpperCase();
+            if (plate == null) {
+                String prefix = type.equals("BUS") ? "BUS" : (type.equals("TRICYCLE") ? "TRI" : "JEP");
+                int n = 500;
+                while (vehicleRepository.findByPlateIgnoreCase(prefix + "-" + n).isPresent()) n++;
+                plate = prefix + "-" + n;
+            }
+            if (vehicleRepository.findByPlateIgnoreCase(plate).isPresent()) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(AuthResponse.error("A vehicle with plate " + plate + " is already registered."));
+            }
+
+            user.setVehicleType(type);
+            user.setVehiclePlate(plate);
+            user.setTodaName(toda.getName());
+            user.setLockedRoute(toda.getRouteName());
+
+            int capacity = type.equals("BUS") ? 25 : (type.equals("TRICYCLE") ? 4 : 18);
+            String nice = type.equals("BUS") ? "City Bus" : (type.equals("TRICYCLE") ? "Tricycle" : "Jeepney");
+            newVehicle = Vehicle.create(nice + " " + plate, plate, type, toda.getName(), toda.getRouteName(),
+                    user.getEmail(), capacity, toda.getLat(), toda.getLng(), "Head out along " + toda.getRouteName());
         }
 
         User saved = userRepository.save(user);
+        if (newVehicle != null) vehicleRepository.save(newVehicle);   // the new driver can press Start Ride right away
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(AuthResponse.ok("Account created successfully!", saved));
     }

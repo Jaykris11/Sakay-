@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:notify="clr-namespace:SakaynectApp.Notify"
              x:Class="SakaynectApp.Pages.HomePage"
              BackgroundColor="#EEF2EE"
              Shell.NavBarIsVisible="False">
@@ -72,11 +73,6 @@
                     <Label x:Name="DriverSeatsLabel" Text="14/18" FontSize="11" FontAttributes="Bold" TextColor="#0F2954" />
                 </Border>
 
-                <Border x:Name="DriverRideToggleBtn" Grid.Column="2" BackgroundColor="#DC2626" StrokeThickness="0" Padding="12,7" VerticalOptions="Center">
-                    <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
-                    <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnToggleDriverRideTapped" /></Border.GestureRecognizers>
-                    <Label x:Name="DriverRideToggleLabel" Text="⏹ Stop Ride" FontSize="11" FontAttributes="Bold" TextColor="White" />
-                </Border>
             </Grid>
 
             <!-- Locked Route Direction Banner -->
@@ -88,6 +84,33 @@
                     <Label x:Name="DriverDirectionLabel" Text="Head south on JP Laurel Hwy → Robinsons Lipa" FontSize="11" FontAttributes="Bold" TextColor="White" />
                 </VerticalStackLayout>
             </Border>
+
+            <HorizontalStackLayout Spacing="8" HorizontalOptions="Start">
+                <Border x:Name="KumpareBtn" IsVisible="False" StrokeThickness="0" Padding="13,7">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#8B5CF6" Offset="0.0" />
+                            <GradientStop Color="#6D28D9" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Border.Shadow><Shadow Brush="#667C3AED" Offset="0,4" Radius="10" Opacity="0.45" /></Border.Shadow>
+                    <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnKumpareTapped" /></Border.GestureRecognizers>
+                    <Label Text="📻 Kumpare" FontSize="11" FontAttributes="Bold" TextColor="White" />
+                </Border>
+                <Border x:Name="RatingChip" IsVisible="False" StrokeThickness="0" Padding="13,7">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#FBBF24" Offset="0.0" />
+                            <GradientStop Color="#D97706" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <Border.Shadow><Shadow Brush="#66D97706" Offset="0,4" Radius="10" Opacity="0.45" /></Border.Shadow>
+                    <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRatingsChipTapped" /></Border.GestureRecognizers>
+                    <Label x:Name="RatingChipText" Text="⭐ No ratings yet" FontSize="11" FontAttributes="Bold" TextColor="White" />
+                </Border>
+            </HorizontalStackLayout>
 
             <!-- Driver: unlock camera chip (when following a friend's vehicle) -->
             <Border x:Name="DriverUnlockCameraChip" IsVisible="False" BackgroundColor="#7C3AED" StrokeThickness="0" Padding="12,5" HorizontalOptions="Start">
@@ -118,46 +141,8 @@
                 </HorizontalStackLayout>
             </Border>
 
-            <!-- SUBTLE, COMPACT DRIVER RENT NOTIFICATION PILL -->
-            <Border x:Name="DriverRentToast"
-                    IsVisible="False"
-                    BackgroundColor="White"
-                    Stroke="#2563EB"
-                    StrokeThickness="1.5"
-                    Padding="12,7"
-                    HorizontalOptions="Start">
-                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
-                <Border.Shadow><Shadow Brush="#28000000" Offset="0,4" Radius="10" Opacity="0.2" /></Border.Shadow>
-                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
-                    <Label Text="🔔" FontSize="13" VerticalOptions="Center" />
-                    <Label x:Name="DriverRentToastText" Text="Rent: 3 pax • SM Lipa → DLSL (₱150)" FontSize="11" FontAttributes="Bold" TextColor="#0F2954" VerticalOptions="Center" />
-                    <Label Text="Accept" FontSize="11" FontAttributes="Bold" TextColor="#047857" Padding="4,2" VerticalOptions="Center">
-                        <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnAcceptRentTapped" /></Label.GestureRecognizers>
-                    </Label>
-                    <Label Text="Decline" FontSize="11" FontAttributes="Bold" TextColor="#DC2626" Padding="4,2" VerticalOptions="Center">
-                        <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnDeclineRentTapped" /></Label.GestureRecognizers>
-                    </Label>
-                </HorizontalStackLayout>
-            </Border>
+            
 
-            <!-- ACTIVE DRIVER RENT ACTION BAR (Start Rent Trip / Done Renting) -->
-            <Border x:Name="DriverActiveRentBar"
-                    IsVisible="False"
-                    BackgroundColor="#EFF6FF"
-                    Stroke="#2563EB"
-                    StrokeThickness="1.2"
-                    Padding="12,8"
-                    HorizontalOptions="Start">
-                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
-                <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
-                    <Label x:Name="DriverActiveRentLabel" Text="Picking up Juan at SM City Lipa..." FontSize="11" FontAttributes="Bold" TextColor="#0F2954" VerticalOptions="Center" />
-                    <Border x:Name="DriverRentActionBtn" BackgroundColor="#2563EB" StrokeThickness="0" Padding="10,5">
-                        <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnDriverRentActionTapped" /></Border.GestureRecognizers>
-                        <Label x:Name="DriverRentActionBtnText" Text="Start Rent Trip" FontSize="11" FontAttributes="Bold" TextColor="White" />
-                    </Border>
-                </HorizontalStackLayout>
-            </Border>
         </VerticalStackLayout>
 
         <!-- 4. FLOATING RIGHT ZOOM & RECENTER CONTROLS -->
@@ -185,44 +170,256 @@
 
         <!-- 5. BOTTOM STACK: SEARCHING FOR RENT VEHICLE + SELECTED DETAIL CARD -->
         <VerticalStackLayout VerticalOptions="End" Margin="14,0,14,82" Spacing="8">
-            <!-- DRIVER TRIP PANEL: passengers, route, km to go, standard fare -->
-            <Border x:Name="DriverTripPanel" IsVisible="False" BackgroundColor="White" Stroke="#0F2954" StrokeThickness="1.5" Padding="14,12">
+            <!-- RENT REQUEST (driver): full-width card with big Accept / Decline buttons -->
+            <Border x:Name="DriverRentToast" IsVisible="False" BackgroundColor="White" StrokeThickness="0" Padding="0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="24" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#66000000" Offset="0,10" Radius="22" Opacity="0.4" /></Border.Shadow>
+                <VerticalStackLayout Spacing="0">
+                    <Border StrokeThickness="0" Padding="16,10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#1D4ED8" Offset="0.0" />
+                                <GradientStop Color="#3B82F6" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="🚗  NEW RENT REQUEST" FontSize="11" FontAttributes="Bold" TextColor="#DBEAFE" CharacterSpacing="1" VerticalOptions="Center" />
+                            <Label x:Name="DriverRentFareLabel" Grid.Column="1" Text="₱0" FontSize="24" FontAttributes="Bold" TextColor="White" />
+                        </Grid>
+                    </Border>
+                    <VerticalStackLayout Padding="16,12,16,14" Spacing="8">
+                        <Label x:Name="DriverRentToastText" Text="SM City Lipa → De La Salle Lipa" FontSize="14" FontAttributes="Bold" TextColor="#0F2954" />
+                        <Label x:Name="DriverRentMetaLabel" Text="3 passengers" FontSize="12" TextColor="#64748B" />
+                        <Grid ColumnDefinitions="*,2*" ColumnSpacing="10" Margin="0,4,0,0">
+                            <Border BackgroundColor="#FEF2F2" Stroke="#FCA5A5" StrokeThickness="1.5" Padding="0,12">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnDeclineRentTapped" /></Border.GestureRecognizers>
+                                <Label Text="Decline" FontSize="14" FontAttributes="Bold" TextColor="#DC2626" HorizontalTextAlignment="Center" />
+                            </Border>
+                            <Border Grid.Column="1" StrokeThickness="0" Padding="0,12">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#10B981" Offset="0.0" />
+                                        <GradientStop Color="#047857" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                                <Border.Shadow><Shadow Brush="#66047857" Offset="0,5" Radius="12" Opacity="0.45" /></Border.Shadow>
+                                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnAcceptRentTapped" /></Border.GestureRecognizers>
+                                <Label Text="✓  Accept ride" FontSize="15" FontAttributes="Bold" TextColor="White" HorizontalTextAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- DRIVER RENT TRIP CARD: while a rent is accepted this is the ONLY driver card (Start Ride / ride panel are hidden) -->
+            <Border x:Name="DriverActiveRentBar" IsVisible="False" BackgroundColor="White" StrokeThickness="0" Padding="0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="24" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#66000000" Offset="0,10" Radius="22" Opacity="0.4" /></Border.Shadow>
+                <VerticalStackLayout Spacing="0">
+                    <Border StrokeThickness="0" Padding="16,10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#1D4ED8" Offset="0.0" />
+                                <GradientStop Color="#3B82F6" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="🚗  RENT TRIP" FontSize="11" FontAttributes="Bold" TextColor="#DBEAFE" CharacterSpacing="1" VerticalOptions="Center" />
+                            <Label x:Name="DriverRentPhaseLabel" Grid.Column="1" Text="PICKING UP" FontSize="11" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                    <VerticalStackLayout Padding="16,12,16,14" Spacing="10">
+                        <Label x:Name="DriverActiveRentLabel" Text="Picking up Juan at SM City Lipa" FontSize="14" FontAttributes="Bold" TextColor="#0F2954" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Border BackgroundColor="#F1F5F9" StrokeThickness="0" Padding="10,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="👥 PASSENGERS" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="DriverRentPaxLabel" Text="3" FontSize="17" FontAttributes="Bold" TextColor="#0F2954" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="#EFF6FF" StrokeThickness="0" Padding="10,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="🛣 KM TO GO" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="DriverRentKmLabel" Text="0.0 km" FontSize="17" FontAttributes="Bold" TextColor="#2563EB" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="2" BackgroundColor="#ECFDF5" StrokeThickness="0" Padding="10,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="💰 FARE" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="DriverRentFareTotalLabel" Text="₱0" FontSize="17" FontAttributes="Bold" TextColor="#047857" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                        <Border x:Name="DriverRentActionBtn" BackgroundColor="#2563EB" StrokeThickness="0" Padding="0,13">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnDriverRentActionTapped" /></Border.GestureRecognizers>
+                            <Label x:Name="DriverRentActionBtnText" Text="Start Rent Trip" FontSize="15" FontAttributes="Bold" TextColor="White" HorizontalTextAlignment="Center" />
+                        </Border>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== NOTIFICATION LAYER (additive): Arkila lobby, Wave beacon, Para Po ===== -->
+            <Border x:Name="ArkilaCard" IsVisible="False" BackgroundColor="White" Stroke="#2563EB" StrokeThickness="1.5" Padding="14,12">
                 <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
                 <Border.Shadow><Shadow Brush="#33000000" Offset="0,8" Radius="18" Opacity="0.3" /></Border.Shadow>
                 <VerticalStackLayout Spacing="8">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <Label x:Name="TripPanelTitle" Text="🟢 ON RIDE" FontSize="11" FontAttributes="Bold" TextColor="#047857" VerticalOptions="Center" />
-                        <Label x:Name="TripPanelRouteLabel" Grid.Column="1" Text="SM City Lipa → Robinsons Lipa" FontSize="12" FontAttributes="Bold" TextColor="#0F2954" HorizontalTextAlignment="End" LineBreakMode="TailTruncation" VerticalOptions="Center" />
-                    </Grid>
-                    <BoxView Color="#F1F5F9" HeightRequest="1" />
-                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
-                        <VerticalStackLayout Spacing="0">
-                            <Label Text="PASSENGERS" FontSize="8" FontAttributes="Bold" TextColor="#64748B" />
-                            <Label x:Name="TripPassengersLabel" Text="5/18" FontSize="16" FontAttributes="Bold" TextColor="#0F2954" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Spacing="1">
+                            <Label Text="👥 ARKILA LOBBY" FontSize="11" FontAttributes="Bold" TextColor="#2563EB" />
+                            <Label x:Name="ArkilaRouteLabel" Text="" FontSize="12" FontAttributes="Bold" TextColor="#0F2954" LineBreakMode="TailTruncation" />
                         </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="1" Spacing="0">
-                            <Label Text="BOARDED" FontSize="8" FontAttributes="Bold" TextColor="#64748B" />
-                            <Label x:Name="TripBoardedLabel" Text="5" FontSize="16" FontAttributes="Bold" TextColor="#0F2954" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="2" Spacing="0">
-                            <Label Text="KM TO GO" FontSize="8" FontAttributes="Bold" TextColor="#64748B" />
-                            <Label x:Name="TripKmLabel" Text="2.4 km" FontSize="16" FontAttributes="Bold" TextColor="#2563EB" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout Grid.Column="3" Spacing="0">
-                            <Label Text="FARE / PAX" FontSize="8" FontAttributes="Bold" TextColor="#64748B" />
-                            <Label x:Name="TripFareLabel" Text="₱13" FontSize="16" FontAttributes="Bold" TextColor="#0F2954" />
+                        <VerticalStackLayout Grid.Column="1" HorizontalOptions="End" Spacing="0">
+                            <Label x:Name="ArkilaPerHeadLabel" Text="₱0" FontSize="26" FontAttributes="Bold" TextColor="#0F2954" HorizontalTextAlignment="End" />
+                            <Label Text="per head" FontSize="10" TextColor="#64748B" HorizontalTextAlignment="End" />
                         </VerticalStackLayout>
                     </Grid>
-                    <Border BackgroundColor="#ECFDF5" StrokeThickness="0" Padding="12,8">
+                    <Label x:Name="ArkilaMembersLabel" Text="" FontSize="12" TextColor="#0F2954" />
+                    <ProgressBar x:Name="ArkilaProgress" Progress="0" ProgressColor="#10B981" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <Label x:Name="ArkilaSettledLabel" Text="0/1 settled" FontSize="12" FontAttributes="Bold" TextColor="#047857" VerticalOptions="Center" />
+                        <Border x:Name="ArkilaLeaveBtn" Grid.Column="1" IsVisible="False" BackgroundColor="#F1F5F9" StrokeThickness="0" Padding="12,7">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnArkilaLeaveTapped" /></Border.GestureRecognizers>
+                            <Label Text="Leave" FontSize="12" FontAttributes="Bold" TextColor="#64748B" />
+                        </Border>
+                        <Border x:Name="ArkilaPaidBtn" Grid.Column="2" IsVisible="False" BackgroundColor="#047857" StrokeThickness="0" Padding="14,7">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnArkilaPaidTapped" /></Border.GestureRecognizers>
+                            <Label Text="I've Paid ✓" FontSize="12" FontAttributes="Bold" TextColor="White" />
+                        </Border>
+                    </Grid>
+                    <Border x:Name="ArkilaReadyBanner" IsVisible="False" BackgroundColor="#ECFDF5" StrokeThickness="0" Padding="10,7">
                         <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <VerticalStackLayout Spacing="0" VerticalOptions="Center">
-                                <Label Text="You should earn" FontSize="10" FontAttributes="Bold" TextColor="#047857" />
-                                <Label x:Name="TripPanelNoteLabel" Text="Standard fare ₱13/pax × 5 boarded" FontSize="10" TextColor="#64748B" />
+                        <Label Text="🚦 Ready for Dispatch — everyone has paid!" FontSize="12" FontAttributes="Bold" TextColor="#047857" HorizontalTextAlignment="Center" />
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="WaveBtn" IsVisible="False" BackgroundColor="#F59E0B" StrokeThickness="0" Padding="18,11" HorizontalOptions="Center">
+                <Border.StrokeShape><RoundRectangle CornerRadius="24" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#66F59E0B" Offset="0,6" Radius="14" Opacity="0.5" /></Border.Shadow>
+                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnWaveTapped" /></Border.GestureRecognizers>
+                <Label x:Name="WaveBtnText" Text="👋  Wave at incoming ride" FontSize="13" FontAttributes="Bold" TextColor="White" />
+            </Border>
+
+            <Border x:Name="ParaBtn" IsVisible="False" BackgroundColor="#DC2626" StrokeThickness="0" Padding="18,13" HorizontalOptions="Fill">
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#66DC2626" Offset="0,6" Radius="14" Opacity="0.5" /></Border.Shadow>
+                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnParaTapped" /></Border.GestureRecognizers>
+                <Label x:Name="ParaBtnText" Text="🔔  PARA PO!" FontSize="15" FontAttributes="Bold" TextColor="White" HorizontalTextAlignment="Center" />
+            </Border>
+
+            <!-- DRIVER START RIDE (medium pill). Morphs into the trip panel below, Stop button included -->
+            <Border x:Name="RideStartButton" IsVisible="False" WidthRequest="210" HeightRequest="50" HorizontalOptions="Center" StrokeThickness="0">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#10B981" Offset="0.0" />
+                        <GradientStop Color="#047857" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.StrokeShape><RoundRectangle CornerRadius="25" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#66047857" Offset="0,8" Radius="16" Opacity="0.5" /></Border.Shadow>
+                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnToggleDriverRideTapped" /></Border.GestureRecognizers>
+                <Label Text="▶   Start Ride" FontSize="15" FontAttributes="Bold" TextColor="White" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+            </Border>
+
+            <!-- DRIVER TRIP PANEL: passengers, route, km to go, standard fare, Krudo/Boundary/KITA -->
+            <Border x:Name="DriverTripPanel" IsVisible="False" BackgroundColor="White" StrokeThickness="0" Padding="0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="26" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#55000000" Offset="0,10" Radius="22" Opacity="0.35" /></Border.Shadow>
+                <VerticalStackLayout Spacing="0">
+                    <!-- header strip -->
+                    <Border StrokeThickness="0" Padding="16,12">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#047857" Offset="0.0" />
+                                <GradientStop Color="#10B981" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                <Label x:Name="TripPanelTitle" Text="🟢 ON RIDE" FontSize="10" FontAttributes="Bold" TextColor="#D1FAE5" CharacterSpacing="1.5" />
+                                <Label x:Name="TripPanelRouteLabel" Text="SM City Lipa → Robinsons Lipa" FontSize="14" FontAttributes="Bold" TextColor="White" LineBreakMode="TailTruncation" />
                             </VerticalStackLayout>
-                            <Label x:Name="TripEarningsLabel" Grid.Column="1" Text="₱65" FontSize="22" FontAttributes="Bold" TextColor="#047857" VerticalOptions="Center" />
+                            <Border x:Name="TripStopBtn" Grid.Column="1" BackgroundColor="White" StrokeThickness="0" Padding="13,8" VerticalOptions="Center">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnToggleDriverRideTapped" /></Border.GestureRecognizers>
+                                <Label Text="⏹  Stop Ride" FontSize="12" FontAttributes="Bold" TextColor="#DC2626" />
+                            </Border>
                         </Grid>
                     </Border>
+
+                    <VerticalStackLayout Padding="14,12,14,14" Spacing="10">
+                        <!-- stat tiles -->
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                            <Border BackgroundColor="#F1F5F9" StrokeThickness="0" Padding="8,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="👥 PASSENGERS" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="TripPassengersLabel" Text="5/18" FontSize="17" FontAttributes="Bold" TextColor="#0F2954" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="#F1F5F9" StrokeThickness="0" Padding="8,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="🧾 BOARDED" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="TripBoardedLabel" Text="5" FontSize="17" FontAttributes="Bold" TextColor="#0F2954" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="2" BackgroundColor="#EFF6FF" StrokeThickness="0" Padding="8,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="🛣 KM TO GO" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="TripKmLabel" Text="2.4 km" FontSize="17" FontAttributes="Bold" TextColor="#2563EB" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <Border Grid.Column="3" BackgroundColor="#F1F5F9" StrokeThickness="0" Padding="8,8">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="1">
+                                    <Label Text="💵 FARE/PAX" FontSize="7.5" FontAttributes="Bold" TextColor="#64748B" />
+                                    <Label x:Name="TripFareLabel" Text="₱13" FontSize="17" FontAttributes="Bold" TextColor="#0F2954" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+
+                        <!-- Krudo -> Boundary -> KITA -->
+                        <VerticalStackLayout x:Name="ShiftBarBox" IsVisible="False" Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label x:Name="ShiftStageLabel" Text="⛽ KRUDO" FontSize="11" FontAttributes="Bold" TextColor="#B45309" />
+                                <Label x:Name="ShiftAmountLabel" Grid.Column="1" Text="₱0 / ₱150" FontSize="11" FontAttributes="Bold" TextColor="#64748B" />
+                            </Grid>
+                            <Border BackgroundColor="#E2E8F0" StrokeThickness="0" HeightRequest="12">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="6" /></Border.StrokeShape>
+                                <Grid x:Name="ShiftBarTrack">
+                                    <BoxView x:Name="ShiftBarFill" Color="#F59E0B" HorizontalOptions="Start" WidthRequest="0" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <!-- earnings -->
+                        <Border StrokeThickness="0" Padding="14,10">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#ECFDF5" Offset="0.0" />
+                                    <GradientStop Color="#D1FAE5" Offset="1.0" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                                    <Label Text="💰 YOU SHOULD EARN" FontSize="10" FontAttributes="Bold" TextColor="#047857" CharacterSpacing="0.5" />
+                                    <Label x:Name="TripPanelNoteLabel" Text="Standard fare ₱13/pax × 5 boarded" FontSize="10" TextColor="#475569" />
+                                </VerticalStackLayout>
+                                <Label x:Name="TripEarningsLabel" Grid.Column="1" Text="₱65" FontSize="28" FontAttributes="Bold" TextColor="#047857" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 
@@ -235,6 +432,7 @@
                     HorizontalOptions="Start">
                 <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
                 <Border.Shadow><Shadow Brush="#28000000" Offset="0,4" Radius="10" Opacity="0.25" /></Border.Shadow>
+                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRentBannerTapped" /></Border.GestureRecognizers>
                 <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
                     <ActivityIndicator x:Name="RentSearchSpinner" IsRunning="True" Color="White" HeightRequest="14" WidthRequest="14" />
                     <Label x:Name="CommuterRentStatusText" Text="Searching for available Jeepney..." FontSize="12" FontAttributes="Bold" TextColor="White" />
@@ -248,8 +446,8 @@
                     Stroke="{StaticResource SakayBorder}"
                     StrokeThickness="1"
                     Padding="14">
-                <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
-                <Border.Shadow><Shadow Brush="#28000000" Offset="0,8" Radius="18" Opacity="0.25" /></Border.Shadow>
+                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#33000000" Offset="0,10" Radius="22" Opacity="0.3" /></Border.Shadow>
 
                 <VerticalStackLayout Spacing="6">
                     <Grid ColumnDefinitions="*,Auto">
@@ -264,6 +462,13 @@
                         <Label x:Name="DetailBottomLeft" Text="Occupancy: 14/18" FontSize="12" FontAttributes="Bold" TextColor="#0F2954" />
                         <Label x:Name="DetailBottomRight" Grid.Column="1" Text="" FontSize="12" FontAttributes="Bold" TextColor="#2563EB" />
                     </Grid>
+                    <Label x:Name="DetailRatingLabel" IsVisible="False" Text="" FontSize="12" FontAttributes="Bold" TextColor="#B45309" />
+                    <Label x:Name="DetailFriendsLabel" IsVisible="False" Text="" FontSize="12" FontAttributes="Bold" TextColor="#7C3AED" />
+                    <Border x:Name="RideVehicleBtn" IsVisible="False" BackgroundColor="#2563EB" StrokeThickness="0" Padding="12,9" HorizontalOptions="Fill">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRideVehicleTapped" /></Border.GestureRecognizers>
+                        <Label x:Name="RideVehicleBtnText" Text="🚌  Ride this vehicle" FontSize="13" FontAttributes="Bold" TextColor="White" HorizontalTextAlignment="Center" />
+                    </Border>
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>
@@ -312,6 +517,37 @@
                 <Label x:Name="ProfileNameLabel" Text="Juan Dela Cruz" FontSize="22" FontAttributes="Bold" TextColor="#0F2954" HorizontalTextAlignment="Center" />
                 <Label x:Name="ProfileRoleLabel" Text="Commuter Account" FontSize="13" FontAttributes="Bold" TextColor="#2563EB" HorizontalTextAlignment="Center" />
                 <Label x:Name="ProfileEmailLabel" Text="juan@sakay.ph" FontSize="12" TextColor="#64748B" HorizontalTextAlignment="Center" />
+                <Border x:Name="ProfileRatingsCard" IsVisible="False" BackgroundColor="White" Stroke="#FDE68A" StrokeThickness="1.5" Padding="14,12" Margin="0,6,0,0" MaximumWidthRequest="320">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <VerticalStackLayout Spacing="0">
+                                <Label x:Name="ProfileAvgLabel" Text="0.0" FontSize="36" FontAttributes="Bold" TextColor="#0F2954" HorizontalTextAlignment="Center" />
+                                <Label x:Name="ProfileStarsLabel" Text="☆☆☆☆☆" FontSize="14" TextColor="#F59E0B" HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                <Label Text="⭐ My ratings &amp; reviews" FontSize="13" FontAttributes="Bold" TextColor="#0F2954" />
+                                <Label x:Name="ProfileCountLabel" Text="No ratings yet" FontSize="12" TextColor="#64748B" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <VerticalStackLayout x:Name="ProfileReviewList" Spacing="6" />
+                        <Border BackgroundColor="#FEF3C7" StrokeThickness="0" Padding="12,8">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRatingsChipTapped" /></Border.GestureRecognizers>
+                            <Label Text="See all reviews" FontSize="12" FontAttributes="Bold" TextColor="#B45309" HorizontalTextAlignment="Center" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeThickness="1" Padding="14,10" Margin="0,6,0,0" MaximumWidthRequest="320">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="🔔 Alerts &amp; Feedback" FontSize="12" FontAttributes="Bold" TextColor="#0F2954" />
+                        <Grid ColumnDefinitions="*,Auto"><Label Text="Show notifications" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfyMasterSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto"><Label Text="Sound effects" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfySoundSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto"><Label Text="Vibration" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfyHapticSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto"><Label Text="Taglish voice (Para Po)" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfyVoiceSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
+                    </VerticalStackLayout>
+                </Border>
                 <Border BackgroundColor="#0F2954" StrokeThickness="0" Padding="28,12" HorizontalOptions="Center" Margin="0,8,0,0">
                     <Border.StrokeShape><RoundRectangle CornerRadius="14" /></Border.StrokeShape>
                     <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnLogoutTapped" /></Border.GestureRecognizers>
@@ -490,5 +726,12 @@
                 </VerticalStackLayout>
             </Border>
         </Grid>
+        <!-- DESIGNED POP-UP SHEETS (pickers, ride rating, driver reviews) -->
+        <notify:PickerSheet x:Name="SheetHost" />
+        <notify:RateSheet x:Name="RateHost" />
+        <notify:ReviewsSheet x:Name="ReviewsHost" />
+
+        <!-- NOTIFICATION BANNERS (top-most overlay; empty space lets touches through to the map) -->
+        <notify:NotifyBannerHost x:Name="NotifyHost" />
     </Grid>
 </ContentPage>

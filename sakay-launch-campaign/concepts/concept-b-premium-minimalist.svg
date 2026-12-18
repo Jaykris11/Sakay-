@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <defs>
+    <!-- Fine editorial paper grain -->
+    <filter id="grainB" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.065 0" in="noise"/>
+      <feComposite operator="in" in2="SourceGraphic"/>
+    </filter>
+    <!-- Dramatic long sunlit shadow (Reference 1 & 2 inspiration) -->
+    <filter id="sunShadowB" x="-30%" y="-30%" width="180%" height="180%">
+      <feDropShadow dx="36" dy="44" stdDeviation="14" flood-color="#38251C" flood-opacity="0.22"/>
+    </filter>
+    <!-- Official SAKAY Wordmark -->
+    <g id="sakay-logo-green">
+      <g fill="#176B45">
+        <path d="M 46,84 C 46,56 80,44 134,44 C 174,44 202,56 208,76 C 212,90 199,102 181,100 C 162,97 148,88 128,88 C 106,88 95,95 95,105 C 95,116 108,122 136,128 L 158,133 C 196,141 214,160 214,196 C 214,236 178,260 126,260 C 84,260 54,242 48,216 C 44,200 58,188 76,192 C 91,195 103,214 128,214 C 150,214 162,205 162,193 C 162,181 150,175 124,169 L 102,164 C 64,156 46,132 46,84 Z"/>
+        <path fill-rule="evenodd" d="M 276,48 L 340,48 C 354,48 364,56 368,70 L 404,230 C 408,246 396,258 376,258 L 352,258 C 338,258 330,250 327,236 L 322,214 L 294,214 L 289,236 C 286,250 278,258 264,258 L 240,258 C 220,258 208,246 212,230 L 248,70 C 252,56 262,48 276,48 Z M 278,94 C 273,94 269,98 268,104 L 264,140 C 263,146 267,150 273,150 L 297,150 C 301,150 303,147 303,142 L 303,102 C 303,97 300,94 295,94 Z M 321,94 C 316,94 313,97 313,102 L 313,142 C 313,147 315,150 319,150 L 343,150 C 349,150 353,146 352,140 L 348,104 C 347,98 343,94 338,94 Z"/>
+        <path d="M 426,66 C 426,54 436,46 452,46 L 466,46 C 482,46 490,54 490,66 L 490,128 L 536,58 C 544,46 558,42 574,48 C 590,54 594,70 584,84 L 532,150 L 590,224 C 600,237 594,254 578,258 C 562,262 548,256 538,242 L 490,178 L 490,238 C 490,250 482,258 466,258 L 452,258 C 436,258 426,250 426,238 Z"/>
+        <path fill-rule="evenodd" d="M 644,48 L 708,48 C 722,48 732,56 736,70 L 772,230 C 776,246 764,258 744,258 L 720,258 C 706,258 698,250 695,236 L 690,214 L 662,214 L 657,236 C 654,250 646,258 632,258 L 608,258 C 588,258 576,246 580,230 L 616,70 C 620,56 630,48 644,48 Z M 646,94 C 641,94 637,98 636,104 L 632,140 C 631,146 635,150 641,150 L 665,150 C 669,150 671,147 671,142 L 671,102 C 671,97 668,94 663,94 Z M 689,94 C 684,94 681,97 681,102 L 681,142 C 681,147 683,150 687,150 L 711,150 C 717,150 721,146 720,140 L 716,104 C 715,98 711,94 706,94 Z"/>
+        <path d="M 756,68 C 748,54 758,44 776,44 L 794,44 C 808,44 816,52 822,64 L 842,118 L 862,64 C 868,52 876,44 890,44 L 908,44 C 926,44 936,54 928,68 L 870,166 L 870,238 C 870,250 860,258 844,258 L 840,258 C 824,258 814,250 814,238 L 814,166 Z" transform="translate(-6, 0)"/>
+      </g>
+      <path fill="#F4B323" d="M 62,68 C 78,48 110,40 148,41 C 178,42 198,50 205,64 C 188,57 166,53 136,53 C 104,53 78,59 62,68 Z"/>
+    </g>
+    <clipPath id="phoneScreenB">
+      <rect x="0" y="0" width="224" height="458" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <!-- CONCEPT B: PREMIUM MINIMALIST (Warm Cream Paper + Dramatic Sun Shadow) -->
+  <rect width="1080" height="1350" fill="#F4F1E5"/>
+
+  <!-- Subtle architectural border frame -->
+  <rect x="44" y="44" width="992" height="1262" fill="none" stroke="#38251C" stroke-opacity="0.14" stroke-width="2"/>
+
+  <!-- TOP: Editorial Header + Official SAKAY Logo -->
+  <text x="90" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#38251C" opacity="0.65">EARLY ACCESS</text>
+  <text x="990" y="106" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#176B45">LIPA CITY, BATANGAS</text>
+  <use href="#sakay-logo-green" transform="translate(362, 136) scale(0.38)"/>
+
+  <!-- CENTER: Minimalist Golden Sun Circle + Dramatic Shadow Phone & Jeepney Mascot -->
+  <circle cx="540" cy="520" r="245" fill="#F4B323" opacity="0.92"/>
+
+  <!-- Sleek Smartphone Mockup on right with long directional shadow -->
+  <g transform="translate(650, 310) rotate(5)" filter="url(#sunShadowB)">
+    <rect x="-10" y="-10" width="244" height="478" rx="36" fill="#38251C"/>
+    <g clip-path="url(#phoneScreenB)">
+      <rect width="224" height="458" fill="#FFFFFF"/>
+      <rect x="76" y="10" width="72" height="16" rx="8" fill="#38251C"/>
+      <!-- Clean Lipa City minimal map UI -->
+      <rect x="14" y="40" width="196" height="270" rx="18" fill="#F4F1E5"/>
+      <path d="M 34,268 C 70,225 102,192 140,145 C 160,120 175,92 192,70" fill="none" stroke="#176B45" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="34" cy="268" r="7" fill="#F4B323" stroke="#176B45" stroke-width="3"/>
+      <circle cx="192" cy="70" r="7" fill="#176B45"/>
+      <rect x="28" y="54" width="112" height="26" rx="13" fill="#FFFFFF"/>
+      <text x="84" y="71" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="800" fill="#176B45">LIPA AREAS</text>
+      <!-- Bottom minimal card -->
+      <rect x="14" y="324" width="196" height="118" rx="18" fill="#176B45"/>
+      <text x="30" y="358" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#F4B323">COMING SOON</text>
+      <text x="30" y="388" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="20" font-weight="800" fill="#F4F1E5">SAKAY Lipa</text>
+      <text x="30" y="414" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#F4F1E5" opacity="0.8">Dec 29, 2026</text>
+    </g>
+  </g>
+
+  <!-- HERO: Official Supplied Jeepney Mascot with dramatic sunlit shadow -->
+  <image href="../assets/sakay-mascot.png" x="96" y="320" width="660" height="505" preserveAspectRatio="xMidYMid meet" filter="url(#sunShadowB)"/>
+
+  <!-- BOTTOM: Refined Editorial Typography Hierarchy -->
+  <line x1="90" y1="860" x2="990" y2="860" stroke="#38251C" stroke-opacity="0.20" stroke-width="2"/>
+
+  <text x="90" y="958" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" letter-spacing="-1" fill="#38251C">SAKAY IS</text>
+  <text x="90" y="1032" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" letter-spacing="-1" fill="#176B45">COMING TO LIPA.</text>
+
+  <text x="90" y="1090" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="600" letter-spacing="0.5" fill="#38251C" opacity="0.82">Be among the first to experience SAKAY.</text>
+
+  <!-- Left: Date & Location | Right: Clean CTA Block -->
+  <text x="90" y="1178" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="800" letter-spacing="3" fill="#38251C" opacity="0.58">EARLY TESTING STARTS</text>
+  <text x="90" y="1214" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="28" font-weight="900" fill="#176B45">DECEMBER 29, 2026</text>
+  <text x="90" y="1254" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="800" letter-spacing="4" fill="#38251C" opacity="0.72">LIPA AREAS ONLY</text>
+
+  <rect x="610" y="1162" width="380" height="76" rx="12" fill="#176B45"/>
+  <text x="800" y="1209" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="900" letter-spacing="3" fill="#F4F1E5">JOIN THE WAITLIST</text>
+
+  <!-- Fine paper grain overlay -->
+  <rect width="1080" height="1350" fill="#FFFFFF" filter="url(#grainB)" pointer-events="none"/>
+</svg>

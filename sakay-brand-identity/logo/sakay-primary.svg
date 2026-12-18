@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 250" width="860" height="250">
+  <!-- CONCEPT A: JEEPNEY-SHAPED "S" INTEGRATED INTO CUSTOM "SAKAY" WORDMARK -->
+  <g id="sakay-typographic-logo">
+
+    <!-- LETTER "S" — Structurally formed by a curving 3/4 Philippine Jeepney -->
+    <g id="letter-s-jeepney">
+      <!-- Wheels tucked cleanly along the bottom curve of the S -->
+      <circle cx="84" cy="212" r="17" fill="#38251C"/>
+      <circle cx="84" cy="212" r="7" fill="#F4F1E5"/>
+      <circle cx="156" cy="208" r="19" fill="#38251C"/>
+      <circle cx="156" cy="208" r="8" fill="#F4F1E5"/>
+
+      <!-- Main S-Curve Jeepney Body Silhouette (Dark Brown Outer Frame, fuller lower nose) -->
+      <path d="M 188 46
+               C 190 28, 170 20, 134 20
+               C 84 20, 48 42, 46 78
+               C 44 112, 74 130, 120 138
+               C 148 143, 156 150, 154 156
+               C 152 162, 138 158, 108 154
+               C 82 150, 56 154, 40 162
+               C 28 168, 26 178, 28 188
+               C 32 208, 66 218, 116 218
+               C 170 218, 202 192, 202 156
+               C 202 122, 172 104, 124 94
+               C 98 88, 94 80, 96 72
+               C 98 62, 114 56, 138 56
+               C 158 56, 172 62, 180 66
+               C 186 70, 188 58, 188 46 Z"
+            fill="#38251C"/>
+
+      <!-- Golden Yellow Jeepney S Body Fill -->
+      <path d="M 182 46
+               C 182 33, 164 26, 134 26
+               C 88 26, 54 46, 52 78
+               C 50 108, 80 124, 124 132
+               C 154 138, 162 146, 160 158
+               C 158 167, 138 164, 108 160
+               C 84 156, 60 160, 46 167
+               C 36 172, 33 178, 34 186
+               C 38 202, 68 212, 116 212
+               C 166 212, 196 188, 196 156
+               C 196 124, 168 110, 122 100
+               C 92 94, 88 82, 90 71
+               C 92 58, 112 50, 138 50
+               C 160 50, 174 58, 178 60
+               C 182 62, 182 53, 182 46 Z"
+            fill="#F4B323"/>
+
+      <!-- Traditional Jeepney Roofline Overhang (Top Curve of S) -->
+      <path d="M 76 42
+               C 92 30, 116 25, 140 25
+               C 164 25, 180 32, 182 43
+               C 166 38, 114 38, 76 42 Z"
+            fill="#176B45"/>
+
+      <!-- Simplified Passenger Window along Upper S Curve -->
+      <rect x="66" y="52" width="24" height="15" rx="6" transform="rotate(-12 78 59)" fill="#38251C"/>
+      <rect x="70" y="55" width="16" height="9" rx="4" transform="rotate(-12 78 59)" fill="#F4F1E5"/>
+
+      <!-- Middle Spine Angled Front Windshield -->
+      <path d="M 80 94 L 124 104 L 118 124 L 72 114 Z" fill="#38251C"/>
+      <path d="M 85 98 L 119 106 L 115 119 L 78 111 Z" fill="#F4F1E5"/>
+
+      <!-- Lower S Belly: Minimal Jeepney Grille + Expressive Headlight Eyes (Contained cleanly inside S) -->
+      <rect x="116" y="162" width="32" height="20" rx="6" fill="#38251C"/>
+      <rect x="122" y="166" width="4.2" height="12" rx="2" fill="#F4F1E5"/>
+      <rect x="130" y="166" width="4.2" height="12" rx="2" fill="#F4F1E5"/>
+      <rect x="138" y="166" width="4.2" height="12" rx="2" fill="#F4F1E5"/>
+
+      <!-- Twin Expressive Headlights -->
+      <circle cx="94" cy="172" r="9.5" fill="#38251C"/>
+      <circle cx="94" cy="172" r="6" fill="#FFFFFF"/>
+      <circle cx="96" cy="171" r="2.4" fill="#38251C"/>
+
+      <circle cx="168" cy="168" r="9.5" fill="#38251C"/>
+      <circle cx="168" cy="168" r="6" fill="#FFFFFF"/>
+      <circle cx="170" cy="167" r="2.4" fill="#38251C"/>
+
+      <!-- Clean Rounded Front Bumper integrated into bottom S curve -->
+      <rect x="82" y="188" width="94" height="10" rx="5" fill="#F4F1E5" stroke="#38251C" stroke-width="4"/>
+    </g>
+
+    <!-- REMAINING CUSTOM LETTERING: A K A Y (Balanced spacing, organic rounded family) -->
+    <g id="letters-akay" fill="#176B45">
+      <!-- A (1) -->
+      <path fill-rule="evenodd" d="M 284 34
+               C 266 34, 254 44, 246 64
+               L 212 182
+               C 208 198, 218 212, 234 212
+               C 248 212, 258 202, 262 188
+               L 268 170
+               L 324 170
+               L 330 188
+               C 334 202, 346 212, 360 212
+               C 378 212, 386 196, 380 180
+               L 334 62
+               C 326 42, 310 34, 284 34 Z
+               M 294 84
+               C 300 84, 306 92, 308 104
+               L 316 132
+               L 276 132
+               L 284 104
+               C 286 92, 290 84, 294 84 Z"/>
+
+      <!-- K -->
+      <path d="M 424 34
+               C 408 34, 398 46, 398 62
+               L 398 184
+               C 398 202, 410 212, 426 212
+               C 442 212, 452 200, 452 182
+               L 452 146
+               L 498 198
+               C 508 210, 524 214, 536 204
+               C 548 194, 548 176, 536 162
+               L 488 112
+               L 530 70
+               C 542 58, 540 40, 528 32
+               C 516 24, 500 28, 488 42
+               L 452 84
+               L 452 62
+               C 452 46, 442 34, 424 34 Z"/>
+
+      <!-- A (2) -->
+      <path fill-rule="evenodd" d="M 618 34
+               C 600 34, 588 44, 580 64
+               L 546 182
+               C 542 198, 552 212, 568 212
+               C 582 212, 592 202, 596 188
+               L 602 170
+               L 658 170
+               L 664 188
+               C 668 202, 680 212, 694 212
+               C 712 212, 720 196, 714 180
+               L 668 62
+               C 660 42, 644 34, 618 34 Z
+               M 628 84
+               C 634 84, 640 92, 642 104
+               L 650 132
+               L 610 132
+               L 618 104
+               C 620 92, 624 84, 628 84 Z"/>
+
+      <!-- Y (Properly spaced clear of second A) -->
+      <path d="M 716 34
+               C 700 34, 690 48, 698 66
+               L 740 142
+               L 740 184
+               C 740 202, 752 212, 768 212
+               C 784 212, 796 202, 796 184
+               L 796 142
+               L 834 66
+               C 842 48, 832 34, 816 34
+               C 802 34, 792 44, 784 60
+               L 768 96
+               L 752 60
+               C 744 44, 734 34, 716 34 Z"/>
+    </g>
+  </g>
+</svg>

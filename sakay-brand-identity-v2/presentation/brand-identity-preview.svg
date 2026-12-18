@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1160" width="1600" height="1160">
+  <defs>
+    <g id="sakay-mark-color">
+      <g fill="#176B45">
+        <path d="M 46,84 C 46,56 80,44 134,44 C 174,44 202,56 208,76 C 212,90 199,102 181,100 C 162,97 148,88 128,88 C 106,88 95,95 95,105 C 95,116 108,122 136,128 L 158,133 C 196,141 214,160 214,196 C 214,236 178,260 126,260 C 84,260 54,242 48,216 C 44,200 58,188 76,192 C 91,195 103,214 128,214 C 150,214 162,205 162,193 C 162,181 150,175 124,169 L 102,164 C 64,156 46,132 46,84 Z"/>
+        <path fill-rule="evenodd" d="M 276,48 L 340,48 C 354,48 364,56 368,70 L 404,230 C 408,246 396,258 376,258 L 352,258 C 338,258 330,250 327,236 L 322,214 L 294,214 L 289,236 C 286,250 278,258 264,258 L 240,258 C 220,258 208,246 212,230 L 248,70 C 252,56 262,48 276,48 Z M 278,94 C 273,94 269,98 268,104 L 264,140 C 263,146 267,150 273,150 L 297,150 C 301,150 303,147 303,142 L 303,102 C 303,97 300,94 295,94 Z M 321,94 C 316,94 313,97 313,102 L 313,142 C 313,147 315,150 319,150 L 343,150 C 349,150 353,146 352,140 L 348,104 C 347,98 343,94 338,94 Z"/>
+        <path d="M 426,66 C 426,54 436,46 452,46 L 466,46 C 482,46 490,54 490,66 L 490,128 L 536,58 C 544,46 558,42 574,48 C 590,54 594,70 584,84 L 532,150 L 590,224 C 600,237 594,254 578,258 C 562,262 548,256 538,242 L 490,178 L 490,238 C 490,250 482,258 466,258 L 452,258 C 436,258 426,250 426,238 Z"/>
+        <path fill-rule="evenodd" d="M 644,48 L 708,48 C 722,48 732,56 736,70 L 772,230 C 776,246 764,258 744,258 L 720,258 C 706,258 698,250 695,236 L 690,214 L 662,214 L 657,236 C 654,250 646,258 632,258 L 608,258 C 588,258 576,246 580,230 L 616,70 C 620,56 630,48 644,48 Z M 646,94 C 641,94 637,98 636,104 L 632,140 C 631,146 635,150 641,150 L 665,150 C 669,150 671,147 671,142 L 671,102 C 671,97 668,94 663,94 Z M 689,94 C 684,94 681,97 681,102 L 681,142 C 681,147 683,150 687,150 L 711,150 C 717,150 721,146 720,140 L 716,104 C 715,98 711,94 706,94 Z"/>
+        <path d="M 756,68 C 748,54 758,44 776,44 L 794,44 C 808,44 816,52 822,64 L 842,118 L 862,64 C 868,52 876,44 890,44 L 908,44 C 926,44 936,54 928,68 L 870,166 L 870,238 C 870,250 860,258 844,258 L 840,258 C 824,258 814,250 814,238 L 814,166 Z" transform="translate(-6, 0)"/>
+      </g>
+      <path fill="#F4B323" d="M 62,68 C 78,48 110,40 148,41 C 178,42 198,50 205,64 C 188,57 166,53 136,53 C 104,53 78,59 62,68 Z"/>
+    </g>
+    <g id="sakay-mark-cream">
+      <g fill="#F4F1E5">
+        <path d="M 46,84 C 46,56 80,44 134,44 C 174,44 202,56 208,76 C 212,90 199,102 181,100 C 162,97 148,88 128,88 C 106,88 95,95 95,105 C 95,116 108,122 136,128 L 158,133 C 196,141 214,160 214,196 C 214,236 178,260 126,260 C 84,260 54,242 48,216 C 44,200 58,188 76,192 C 91,195 103,214 128,214 C 150,214 162,205 162,193 C 162,181 150,175 124,169 L 102,164 C 64,156 46,132 46,84 Z"/>
+        <path fill-rule="evenodd" d="M 276,48 L 340,48 C 354,48 364,56 368,70 L 404,230 C 408,246 396,258 376,258 L 352,258 C 338,258 330,250 327,236 L 322,214 L 294,214 L 289,236 C 286,250 278,258 264,258 L 240,258 C 220,258 208,246 212,230 L 248,70 C 252,56 262,48 276,48 Z M 278,94 C 273,94 269,98 268,104 L 264,140 C 263,146 267,150 273,150 L 297,150 C 301,150 303,147 303,142 L 303,102 C 303,97 300,94 295,94 Z M 321,94 C 316,94 313,97 313,102 L 313,142 C 313,147 315,150 319,150 L 343,150 C 349,150 353,146 352,140 L 348,104 C 347,98 343,94 338,94 Z"/>
+        <path d="M 426,66 C 426,54 436,46 452,46 L 466,46 C 482,46 490,54 490,66 L 490,128 L 536,58 C 544,46 558,42 574,48 C 590,54 594,70 584,84 L 532,150 L 590,224 C 600,237 594,254 578,258 C 562,262 548,256 538,242 L 490,178 L 490,238 C 490,250 482,258 466,258 L 452,258 C 436,258 426,250 426,238 Z"/>
+        <path fill-rule="evenodd" d="M 644,48 L 708,48 C 722,48 732,56 736,70 L 772,230 C 776,246 764,258 744,258 L 720,258 C 706,258 698,250 695,236 L 690,214 L 662,214 L 657,236 C 654,250 646,258 632,258 L 608,258 C 588,258 576,246 580,230 L 616,70 C 620,56 630,48 644,48 Z M 646,94 C 641,94 637,98 636,104 L 632,140 C 631,146 635,150 641,150 L 665,150 C 669,150 671,147 671,142 L 671,102 C 671,97 668,94 663,94 Z M 689,94 C 684,94 681,97 681,102 L 681,142 C 681,147 683,150 687,150 L 711,150 C 717,150 721,146 720,140 L 716,104 C 715,98 711,94 706,94 Z"/>
+        <path d="M 756,68 C 748,54 758,44 776,44 L 794,44 C 808,44 816,52 822,64 L 842,118 L 862,64 C 868,52 876,44 890,44 L 908,44 C 926,44 936,54 928,68 L 870,166 L 870,238 C 870,250 860,258 844,258 L 840,258 C 824,258 814,250 814,238 L 814,166 Z" transform="translate(-6, 0)"/>
+      </g>
+      <path fill="#F4B323" d="M 62,68 C 78,48 110,40 148,41 C 178,42 198,50 205,64 C 188,57 166,53 136,53 C 104,53 78,59 62,68 Z"/>
+    </g>
+    <g id="sakay-mark-mono" fill="#111111">
+      <path d="M 46,84 C 46,56 80,44 134,44 C 174,44 202,56 208,76 C 212,90 199,102 181,100 C 162,97 148,88 128,88 C 106,88 95,95 95,105 C 95,116 108,122 136,128 L 158,133 C 196,141 214,160 214,196 C 214,236 178,260 126,260 C 84,260 54,242 48,216 C 44,200 58,188 76,192 C 91,195 103,214 128,214 C 150,214 162,205 162,193 C 162,181 150,175 124,169 L 102,164 C 64,156 46,132 46,84 Z"/>
+      <path fill-rule="evenodd" d="M 276,48 L 340,48 C 354,48 364,56 368,70 L 404,230 C 408,246 396,258 376,258 L 352,258 C 338,258 330,250 327,236 L 322,214 L 294,214 L 289,236 C 286,250 278,258 264,258 L 240,258 C 220,258 208,246 212,230 L 248,70 C 252,56 262,48 276,48 Z M 278,94 C 273,94 269,98 268,104 L 264,140 C 263,146 267,150 273,150 L 297,150 C 301,150 303,147 303,142 L 303,102 C 303,97 300,94 295,94 Z M 321,94 C 316,94 313,97 313,102 L 313,142 C 313,147 315,150 319,150 L 343,150 C 349,150 353,146 352,140 L 348,104 C 347,98 343,94 338,94 Z"/>
+      <path d="M 426,66 C 426,54 436,46 452,46 L 466,46 C 482,46 490,54 490,66 L 490,128 L 536,58 C 544,46 558,42 574,48 C 590,54 594,70 584,84 L 532,150 L 590,224 C 600,237 594,254 578,258 C 562,262 548,256 538,242 L 490,178 L 490,238 C 490,250 482,258 466,258 L 452,258 C 436,258 426,250 426,238 Z"/>
+      <path fill-rule="evenodd" d="M 644,48 L 708,48 C 722,48 732,56 736,70 L 772,230 C 776,246 764,258 744,258 L 720,258 C 706,258 698,250 695,236 L 690,214 L 662,214 L 657,236 C 654,250 646,258 632,258 L 608,258 C 588,258 576,246 580,230 L 616,70 C 620,56 630,48 644,48 Z M 646,94 C 641,94 637,98 636,104 L 632,140 C 631,146 635,150 641,150 L 665,150 C 669,150 671,147 671,142 L 671,102 C 671,97 668,94 663,94 Z M 689,94 C 684,94 681,97 681,102 L 681,142 C 681,147 683,150 687,150 L 711,150 C 717,150 721,146 720,140 L 716,104 C 715,98 711,94 706,94 Z"/>
+      <path d="M 756,68 C 748,54 758,44 776,44 L 794,44 C 808,44 816,52 822,64 L 842,118 L 862,64 C 868,52 876,44 890,44 L 908,44 C 926,44 936,54 928,68 L 870,166 L 870,238 C 870,250 860,258 844,258 L 840,258 C 824,258 814,250 814,238 L 814,166 Z" transform="translate(-6, 0)"/>
+    </g>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1600" height="1160" fill="#EAE6D7"/>
+
+  <!-- Editorial Header -->
+  <text x="64" y="66" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="700" letter-spacing="4" fill="#38251C">SAKAY — TYPOGRAPHIC BRAND IDENTITY</text>
+  <text x="1536" y="66" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="500" letter-spacing="2" fill="#38251C" opacity="0.65">FILIPINO MOBILITY · CUSTOM WORDMARK SYSTEM</text>
+  <line x1="64" y1="88" x2="1536" y2="88" stroke="#38251C" stroke-opacity="0.15" stroke-width="2"/>
+
+  <!-- 1. Hero: Primary Logo on Warm Cream -->
+  <rect x="64" y="114" width="940" height="340" rx="24" fill="#F4F1E5"/>
+  <text x="96" y="152" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#38251C" opacity="0.6">01 / PRIMARY WORDMARK ON WARM CREAM</text>
+  <use href="#sakay-mark-color" transform="translate(174, 178) scale(0.78)"/>
+
+  <!-- 2. Dark / Forest Green Application -->
+  <rect x="1028" y="114" width="508" height="340" rx="24" fill="#176B45"/>
+  <text x="1060" y="152" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#F4F1E5" opacity="0.75">02 / REVERSED ON FOREST GREEN</text>
+  <use href="#sakay-mark-cream" transform="translate(1078, 224) scale(0.44)"/>
+
+  <!-- 3. Monochrome Silhouette -->
+  <rect x="64" y="478" width="520" height="280" rx="24" fill="#FFFFFF"/>
+  <text x="96" y="516" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#38251C" opacity="0.6">03 / SOLID MONOCHROME</text>
+  <use href="#sakay-mark-mono" transform="translate(114, 560) scale(0.46)"/>
+
+  <!-- 4. Facebook Profile Picture (Circular Crop Preview) -->
+  <rect x="608" y="478" width="320" height="280" rx="24" fill="#FFFFFF"/>
+  <text x="640" y="516" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#38251C" opacity="0.6">04 / FB PROFILE (CIRCLE CROP)</text>
+  <circle cx="768" cy="634" r="92" fill="#F4F1E5" stroke="#F4B323" stroke-width="4"/>
+  <use href="#sakay-mark-color" transform="translate(698, 610) scale(0.152)"/>
+
+  <!-- 5. Facebook Cover Photo Preview -->
+  <rect x="952" y="478" width="584" height="280" rx="24" fill="#FFFFFF"/>
+  <text x="984" y="516" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#38251C" opacity="0.6">05 / FACEBOOK COVER &amp; SOCIAL BANNER</text>
+  <g transform="translate(984, 540)">
+    <rect width="520" height="196" rx="12" fill="#F4F1E5"/>
+    <rect x="0" y="0" width="520" height="6" fill="#176B45"/>
+    <rect x="0" y="186" width="520" height="10" fill="#176B45"/>
+    <rect x="0" y="181" width="520" height="5" fill="#F4B323"/>
+    <use href="#sakay-mark-color" transform="translate(120, 48) scale(0.305)"/>
+    <text x="260" y="156" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9" font-weight="700" letter-spacing="4" fill="#38251C" opacity="0.75">FILIPINO MOBILITY</text>
+  </g>
+
+  <!-- 6. Color Palette & Typographic Notes -->
+  <rect x="64" y="782" width="760" height="314" rx="24" fill="#FFFFFF"/>
+  <text x="96" y="822" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#38251C" opacity="0.6">06 / COLOR PALETTE</text>
+  <!-- Swatches -->
+  <rect x="96" y="852" width="150" height="148" rx="16" fill="#176B45"/>
+  <text x="96" y="1028" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#38251C">Forest Green</text>
+  <text x="96" y="1050" font-family="monospace" font-size="13" fill="#38251C" opacity="0.7">#176B45</text>
+
+  <rect x="270" y="852" width="150" height="148" rx="16" fill="#F4B323"/>
+  <text x="270" y="1028" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#38251C">Golden Yellow</text>
+  <text x="270" y="1050" font-family="monospace" font-size="13" fill="#38251C" opacity="0.7">#F4B323</text>
+
+  <rect x="444" y="852" width="150" height="148" rx="16" fill="#F4F1E5" stroke="#38251C" stroke-opacity="0.15" stroke-width="2"/>
+  <text x="444" y="1028" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#38251C">Warm Cream</text>
+  <text x="444" y="1050" font-family="monospace" font-size="13" fill="#38251C" opacity="0.7">#F4F1E5</text>
+
+  <rect x="618" y="852" width="150" height="148" rx="16" fill="#38251C"/>
+  <text x="618" y="1028" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#38251C">Dark Brown</text>
+  <text x="618" y="1050" font-family="monospace" font-size="13" fill="#38251C" opacity="0.7">#38251C</text>
+
+  <!-- 7. Typographic DNA -->
+  <rect x="848" y="782" width="688" height="314" rx="24" fill="#FFFFFF"/>
+  <text x="880" y="822" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#38251C" opacity="0.6">07 / TYPOGRAPHIC JEEPNEY DNA</text>
+  <text x="880" y="876" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#176B45">1. Integrated Visor Brow (S)</text>
+  <text x="880" y="904" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#38251C" opacity="0.8">A subtle Golden Yellow sun-visor curve sits inside the upper S stroke.</text>
+  <text x="880" y="952" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#176B45">2. Split-Windshield Counters (A &amp; A)</text>
+  <text x="880" y="980" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#38251C" opacity="0.8">Both A letterforms feature twin rounded negative-space windshields.</text>
+  <text x="880" y="1028" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#176B45">3. Unified Organic Weight (SAKAY)</text>
+  <text x="880" y="1056" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" fill="#38251C" opacity="0.8">All five characters share identical stroke weight, radii, and baseline stance.</text>
+</svg>

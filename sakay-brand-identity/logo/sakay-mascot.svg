@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" width="520" height="400">
+  <g id="sakay-jeepney-mascot">
+    <!-- Rear Wheel (Far Side) -->
+    <circle cx="118" cy="312" r="34" fill="#38251C"/>
+    <!-- Front Left Wheel (Near Nose) -->
+    <circle cx="212" cy="332" r="40" fill="#38251C"/>
+    <circle cx="212" cy="332" r="18" fill="#F4F1E5"/>
+    <circle cx="212" cy="332" r="7" fill="#38251C"/>
+    <!-- Rear Right Wheel (Passenger Side) -->
+    <circle cx="404" cy="290" r="38" fill="#38251C"/>
+    <circle cx="404" cy="290" r="17" fill="#F4F1E5"/>
+    <circle cx="404" cy="290" r="6.5" fill="#38251C"/>
+
+    <!-- Main 3/4 Body Silhouette (Dark Brown Outline Base) -->
+    <path d="M 88 228
+             C 76 196, 92 174, 124 166
+             L 150 158
+             L 164 102
+             C 172 72, 198 58, 240 54
+             L 398 44
+             C 438 42, 462 62, 464 104
+             L 468 232
+             C 468 264, 450 282, 420 288
+             L 234 328
+             C 186 338, 134 334, 102 310
+             C 82 294, 78 262, 88 228 Z"
+          fill="#38251C"/>
+
+    <!-- Passenger Side Panel (Forest Green Base) -->
+    <path d="M 272 184
+             L 452 152
+             L 454 226
+             C 454 252, 440 268, 414 274
+             L 272 304 Z"
+          fill="#176B45"/>
+
+    <!-- Golden Yellow Upper Cabin & Roof Overhang -->
+    <path d="M 164 162
+             L 176 106
+             C 182 82, 204 70, 240 68
+             L 396 58
+             C 428 56, 448 72, 450 106
+             L 452 158
+             L 272 190
+             L 272 304
+             L 228 314
+             C 182 324, 134 318, 108 296
+             C 92 282, 92 254, 102 224
+             C 104 196, 122 180, 164 162 Z"
+          fill="#F4B323"/>
+
+    <!-- Forest Green Roof Visor / Cap -->
+    <path d="M 166 96
+             C 172 74, 198 62, 238 60
+             L 394 50
+             C 426 48, 444 62, 448 84
+             L 270 98
+             C 226 102, 188 102, 166 96 Z"
+          fill="#176B45"/>
+
+    <!-- Front Windshield (3/4 Dynamic Angled Window) -->
+    <path d="M 176 112
+             C 198 108, 234 106, 260 106
+             C 268 106, 272 112, 270 124
+             L 262 162
+             C 260 170, 252 174, 240 174
+             L 168 170
+             C 160 168, 158 162, 160 152
+             L 168 122
+             C 170 116, 172 113, 176 112 Z"
+          fill="#38251C"/>
+    <!-- Windshield Inner Glass Highlight -->
+    <path d="M 182 120
+             L 256 116
+             L 250 158
+             L 172 158 Z"
+          fill="#F4F1E5"/>
+
+    <!-- Passenger Side Windows (2 Rounded Pill Cutouts) -->
+    <rect x="292" y="102" width="64" height="48" rx="14" transform="rotate(-7 324 126)" fill="#38251C"/>
+    <rect x="300" y="110" width="48" height="32" rx="9" transform="rotate(-7 324 126)" fill="#F4F1E5"/>
+
+    <rect x="372" y="92" width="60" height="46" rx="14" transform="rotate(-7 402 115)" fill="#38251C"/>
+    <rect x="380" y="100" width="44" height="30" rx="9" transform="rotate(-7 402 115)" fill="#F4F1E5"/>
+
+    <!-- Passenger Side Golden Accent Stripe -->
+    <path d="M 284 218 L 444 188 C 448 187, 450 198, 444 200 L 284 230 Z" fill="#F4B323"/>
+
+    <!-- Front Grille (Minimal 3 Vertical Pill Slots) -->
+    <rect x="148" y="216" width="54" height="48" rx="14" transform="rotate(-8 175 240)" fill="#38251C"/>
+    <rect x="157" y="226" width="8" height="28" rx="4" transform="rotate(-8 161 240)" fill="#F4F1E5"/>
+    <rect x="171" y="224" width="8" height="28" rx="4" transform="rotate(-8 175 238)" fill="#F4F1E5"/>
+    <rect x="185" y="222" width="8" height="28" rx="4" transform="rotate(-8 189 236)" fill="#F4F1E5"/>
+
+    <!-- Expressive Headlights (Personality Eyes) -->
+    <!-- Left Headlight -->
+    <circle cx="118" cy="242" r="22" fill="#38251C"/>
+    <circle cx="118" cy="242" r="15" fill="#FFFFFF"/>
+    <circle cx="121" cy="241" r="6" fill="#38251C"/>
+    <circle cx="123" cy="238" r="2.2" fill="#FFFFFF"/>
+
+    <!-- Right Headlight -->
+    <circle cx="232" cy="226" r="24" fill="#38251C"/>
+    <circle cx="232" cy="226" r="16.5" fill="#FFFFFF"/>
+    <circle cx="235" cy="225" r="6.5" fill="#38251C"/>
+    <circle cx="237" cy="222" r="2.4" fill="#FFFFFF"/>
+
+    <!-- Front Bumper (Clean Rounded Bar) -->
+    <rect x="94" y="274" width="164" height="22" rx="11" transform="rotate(-9 176 285)" fill="#F4F1E5" stroke="#38251C" stroke-width="8"/>
+
+    <!-- Wheel Arch Cutouts -->
+    <path d="M 164 326 C 164 288, 254 282, 258 318" fill="none" stroke="#38251C" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 360 286 C 362 248, 444 242, 446 278" fill="none" stroke="#38251C" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</svg>
