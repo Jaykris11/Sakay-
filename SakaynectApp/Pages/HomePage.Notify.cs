@@ -39,7 +39,9 @@ public partial class HomePage
             NfySoundSwitch.IsToggled = n.SoundOn;
             NfyHapticSwitch.IsToggled = n.HapticOn;
             NfyVoiceSwitch.IsToggled = n.VoiceOn;
+            NfyTrafficSwitch.IsToggled = TrafficLayerEnabled;
             _nfyLoading = false;
+            UpdateTrafficButtonUi();
 
             KumpareBtn.IsVisible = _isDriver;
             RatingChip.IsVisible = _isDriver;
@@ -129,6 +131,7 @@ public partial class HomePage
     // ---------------------------------------------------------------- UI refresh
     private void UpdateNotifyUi(TransitStateResponse s, NotifyState? st)
     {
+        _ = PushTrafficLayerAsync(st);
         if (_isDriver)
         {
             UpdateShiftBar(st?.Shift);
@@ -545,5 +548,55 @@ public partial class HomePage
         n.HapticOn = NfyHapticSwitch.IsToggled;
         n.VoiceOn = NfyVoiceSwitch.IsToggled;
         if (n.Enabled) n.Toast("Alerts on", "Banners, sounds and vibration are active.");
+    }
+
+    private bool TrafficLayerEnabled
+    {
+        get => Preferences.Get("sakay_traffic_layer", false);
+        set => Preferences.Set("sakay_traffic_layer", value);
+    }
+
+    private void UpdateTrafficButtonUi()
+    {
+        bool on = TrafficLayerEnabled;
+        TrafficToggleBtn.BackgroundColor = on ? Color.FromArgb("#FEF3C7") : Colors.White;
+        TrafficToggleBtn.Stroke = on ? Color.FromArgb("#F59E0B") : Color.FromArgb("#CBD5E1");
+    }
+
+    private async Task PushTrafficLayerAsync(NotifyState? st)
+    {
+        try
+        {
+            if (!TrafficLayerEnabled)
+            {
+                await EvalMapJsAsync("setTrafficLayer(false, [])");
+                return;
+            }
+            var segs = st?.Traffic ?? new List<TrafficSegmentDto>();
+            string json = System.Text.Json.JsonSerializer.Serialize(segs, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            await EvalMapJsAsync($"setTrafficLayer(true, {json})");
+        }
+        catch { }
+    }
+
+    private async void OnToggleTrafficTapped(object? sender, TappedEventArgs e)
+    {
+        TrafficLayerEnabled = !TrafficLayerEnabled;
+        _nfyLoading = true;
+        NfyTrafficSwitch.IsToggled = TrafficLayerEnabled;
+        _nfyLoading = false;
+        UpdateTrafficButtonUi();
+        await PushTrafficLayerAsync(_nfyState);
+        NotifyService.Instance.Toast(
+            TrafficLayerEnabled ? "Area traffic layer on" : "Area traffic layer off",
+            TrafficLayerEnabled ? "Showing estimated Lipa corridor traffic." : "Map traffic overlay hidden.");
+    }
+
+    private async void OnTrafficSwitchToggled(object? sender, ToggledEventArgs e)
+    {
+        if (_nfyLoading) return;
+        TrafficLayerEnabled = e.Value;
+        UpdateTrafficButtonUi();
+        await PushTrafficLayerAsync(_nfyState);
     }
 }

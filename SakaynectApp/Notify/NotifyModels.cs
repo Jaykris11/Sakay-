@@ -19,7 +19,7 @@ public enum NotifyEvent
     KumpareReceived, KumpareSent, RideStarted, RideStopped, RentRequest, RatingReceived,
 
     // ----- Both -----
-    ArkilaJoined, ArkilaLeft, ArkilaPaid, ArkilaReady, Info, Error
+    ArkilaJoined, ArkilaLeft, ArkilaPaid, ArkilaReady, HabitualTrafficAlert, Info, Error
 }
 
 /// <summary>One row of the Event-to-Notification matrix.</summary>

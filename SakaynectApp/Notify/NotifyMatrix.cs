@@ -63,6 +63,7 @@ public static class NotifyMatrix
         [NotifyEvent.ArkilaLeft]         = S(NotifyEvent.ArkilaLeft,        B, Am, "➖", Navy,   NotifySound.Tick,   NotifyHaptic.None,   cd: 1_500),
         [NotifyEvent.ArkilaPaid]         = S(NotifyEvent.ArkilaPaid,        B, St, "✔️", Green,  NotifySound.Ping,   NotifyHaptic.Tap,    cd: 1_000),
         [NotifyEvent.ArkilaReady]        = S(NotifyEvent.ArkilaReady,       B, Ur, "🚦", Green,  NotifySound.Fanfare,NotifyHaptic.Heavy,  cd: 10_000),
+        [NotifyEvent.HabitualTrafficAlert] = S(NotifyEvent.HabitualTrafficAlert, B, St, "🚦", Amber, NotifySound.Ping, NotifyHaptic.Tap, cd: 120_000),
         [NotifyEvent.Info]               = S(NotifyEvent.Info,              B, Am, "ℹ️", Blue,   NotifySound.Tick,   NotifyHaptic.None,   cd: 800),
         [NotifyEvent.Error]              = S(NotifyEvent.Error,             B, St, "⚠️", Red,    NotifySound.Alert,  NotifyHaptic.Double, cd: 1_500),
     };

@@ -67,6 +67,12 @@
     @keyframes flash { from { filter: brightness(1); transform: scale(1); } to { filter: brightness(1.25); transform: scale(1.12); } }
     @keyframes hot { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,0.7); } 100% { box-shadow: 0 0 0 18px rgba(245,158,11,0); } }
     @keyframes fxfade { from { opacity: 0; } to { opacity: 1; } }
+    /* ===== Toggleable Area Traffic Layer (non-intrusive) ===== */
+    .traffic-pill { transform: translate(-50%, -50%); background: rgba(255,255,255,0.94); color: #0F2954;
+      font: 800 9.5px 'Segoe UI', sans-serif; padding: 2px 7px; border-radius: 10px;
+      border: 1.5px solid var(--tc, #F59E0B); white-space: nowrap; box-shadow: 0 2px 6px rgba(15,41,84,0.18);
+      pointer-events: none; }
+    .traffic-pill b { color: var(--tc, #F59E0B); }
   </style>
 </head>
 <body>
@@ -77,6 +83,7 @@
       maxZoom: 17, attribution: '© Esri, OpenStreetMap'
     }).addTo(map);
 
+    const trafficLayer = L.layerGroup().addTo(map);
     const routeLayer = L.layerGroup().addTo(map);
     const markerLayer = L.layerGroup().addTo(map);
 
@@ -298,6 +305,39 @@
         const m = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: `<div class="fx-bubble">📻 ${safe}</div>`, iconSize: [0, 0] }),
           interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(fxLayer);
         setTimeout(() => fxLayer.removeLayer(m), ms || 6000);
+      } catch (err) { }
+    }
+
+    // ===================== Toggleable Area Traffic Layer =====================
+    let lastTrafficSig = '';
+    function setTrafficLayer(enabled, segments) {
+      try {
+        if (!enabled) {
+          if (lastTrafficSig !== 'OFF') { trafficLayer.clearLayers(); lastTrafficSig = 'OFF'; }
+          return;
+        }
+        const sig = JSON.stringify((segments || []).map(s => [s.areaName, s.status, s.estClearMinutes]));
+        if (sig === lastTrafficSig) return;
+        lastTrafficSig = sig;
+        trafficLayer.clearLayers();
+        (segments || []).forEach(seg => {
+          if (!seg.pts || seg.pts.length < 2) return;
+          const color = seg.color || '#F59E0B';
+          L.polyline(seg.pts, {
+            color, weight: 9, opacity: 0.42, lineCap: 'round', lineJoin: 'round',
+            dashArray: seg.status === 'LIGHT' ? '6, 8' : null, interactive: false
+          }).addTo(trafficLayer);
+          const mid = seg.pts[Math.floor(seg.pts.length / 2)];
+          if (mid && mid.length >= 2) {
+            const safeArea = String(seg.areaName || '').split('–')[0].trim().replace(/[<>&]/g, '');
+            const safeStatus = String(seg.status || 'MODERATE').replace(/[<>&]/g, '');
+            const html = `<div class="traffic-pill" style="--tc:${color}">${safeArea} • <b>${safeStatus}</b> • Est. ~${seg.estClearMinutes || 5}m</div>`;
+            L.marker([mid[0], mid[1]], {
+              icon: L.divIcon({ className: '', html, iconSize: [0, 0] }),
+              interactive: false, keyboard: false, zIndexOffset: 200
+            }).addTo(trafficLayer);
+          }
+        });
       } catch (err) { }
     }
   </script>

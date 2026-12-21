@@ -166,6 +166,13 @@
                 <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRecenterTapped" /></Border.GestureRecognizers>
                 <Label Text="⌖" FontSize="18" FontAttributes="Bold" TextColor="#2563EB" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
             </Border>
+
+            <Border x:Name="TrafficToggleBtn" BackgroundColor="White" Stroke="{StaticResource SakayBorder}" StrokeThickness="1" WidthRequest="40" HeightRequest="40">
+                <Border.StrokeShape><RoundRectangle CornerRadius="20" /></Border.StrokeShape>
+                <Border.Shadow><Shadow Brush="#22000000" Offset="0,4" Radius="10" Opacity="0.2" /></Border.Shadow>
+                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnToggleTrafficTapped" /></Border.GestureRecognizers>
+                <Label x:Name="TrafficToggleLabel" Text="🚦" FontSize="16" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+            </Border>
         </VerticalStackLayout>
 
         <!-- 5. BOTTOM STACK: SEARCHING FOR RENT VEHICLE + SELECTED DETAIL CARD -->
@@ -546,6 +553,7 @@
                         <Grid ColumnDefinitions="*,Auto"><Label Text="Sound effects" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfySoundSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
                         <Grid ColumnDefinitions="*,Auto"><Label Text="Vibration" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfyHapticSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
                         <Grid ColumnDefinitions="*,Auto"><Label Text="Taglish voice (Para Po)" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfyVoiceSwitch" Grid.Column="1" IsToggled="True" Toggled="OnNotifySettingToggled" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto"><Label Text="Area traffic layer" FontSize="12" TextColor="#475569" VerticalOptions="Center" /><Switch x:Name="NfyTrafficSwitch" Grid.Column="1" IsToggled="False" Toggled="OnTrafficSwitchToggled" /></Grid>
                     </VerticalStackLayout>
                 </Border>
                 <Border BackgroundColor="#0F2954" StrokeThickness="0" Padding="28,12" HorizontalOptions="Center" Margin="0,8,0,0">

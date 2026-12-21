@@ -48,6 +48,7 @@ public sealed class NotifyDetector
     private bool _lobbyReady;
     private string _lastFx = "";
     private long _clockOffsetMs;
+    private readonly HashSet<string> _seenHabitual = new();
 
     public NotifyDetector(AuthResponse user, bool isDriver, Func<(double lat, double lng)?> myPos,
         Func<string, string, string, Task> saveSeat, Func<long, Task> joinLobby, Func<string, Task> mapJs,
@@ -72,6 +73,7 @@ public sealed class NotifyDetector
             if (_driver) DriverPass(s, n, first); else CommuterPass(s, n, first, watchPlate);
             LobbyPass(n, first);
             RentalPass(s, first);
+            HabitualTrafficPass(n, first);
             await PushFxAsync(n);
         }
         catch { }
@@ -473,5 +475,27 @@ public sealed class NotifyDetector
         if (json == _lastFx) return;
         _lastFx = json;
         await _mapJs($"fxSet({json})");
+    }
+
+    private void HabitualTrafficPass(NotifyState? n, bool first)
+    {
+        if (n?.HabitualAlerts == null || n.HabitualAlerts.Count == 0) return;
+        foreach (var a in n.HabitualAlerts)
+        {
+            string key = $"{a.AreaName}:{a.Status}";
+            if (_seenHabitual.Add(key))
+            {
+                _n.Emit(NotifyEvent.HabitualTrafficAlert, new NotifyPayload
+                {
+                    Title = $"{a.AreaName} • {a.Status} traffic",
+                    Body = $"{a.RideCount} rides logged • {a.EstLabel}",
+                    Key = a.AreaName,
+                    Accent = a.Status == "HEAVY" ? "#DC2626" : "#F59E0B"
+                });
+            }
+        }
+        // Keep clean if traffic clears
+        var active = n.HabitualAlerts.Select(a => $"{a.AreaName}:{a.Status}").ToHashSet();
+        _seenHabitual.RemoveWhere(k => !active.Contains(k));
     }
 }

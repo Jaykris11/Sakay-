@@ -6,6 +6,7 @@ import com.sakaynect.service.FareCalculator;
 import com.sakaynect.service.PathUtil;
 import com.sakaynect.service.RoadRouteService;
 import com.sakaynect.service.SimulationService;
+import com.sakaynect.service.TrafficService;
 import com.sakaynect.service.TripTracker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +28,7 @@ public class TransitController {
     private final SimulationService simulationService;
     private final RoadRouteService roads;
     private final TripTracker tracker;
+    private final TrafficService trafficService;
 
     public TransitController(
             VehicleRepository vehicleRepository,
@@ -36,7 +38,8 @@ public class TransitController {
             RentalRepository rentalRepository,
             SimulationService simulationService,
             RoadRouteService roads,
-            TripTracker tracker) {
+            TripTracker tracker,
+            TrafficService trafficService) {
         this.vehicleRepository = vehicleRepository;
         this.todaRepository = todaRepository;
         this.stopRepository = stopRepository;
@@ -45,6 +48,7 @@ public class TransitController {
         this.simulationService = simulationService;
         this.roads = roads;
         this.tracker = tracker;
+        this.trafficService = trafficService;
     }
 
     public record FriendLocation(
@@ -255,7 +259,10 @@ public class TransitController {
             return vehicleRepository.findByPlateIgnoreCase(req.plate())
                     .map(v -> {
                         v.setRiding(req.isRiding());
-                        if (req.isRiding()) tracker.startRide(v.getPlate());
+                        if (req.isRiding()) {
+                            tracker.startRide(v.getPlate());
+                            trafficService.recordRide(v.getDriverEmail(), v.getRouteName());
+                        }
                         else { tracker.stopRide(v.getPlate()); v.setPassengers(0); }   // everyone gets off when the ride stops
                         return ResponseEntity.ok(vehicleRepository.save(v));
                     })
@@ -270,10 +277,15 @@ public class TransitController {
         tracker.board(req.email(), req.plate());
         if (before == null || !before.equalsIgnoreCase(req.plate())) {
             vehicleRepository.findAll().stream()
-                    .filter(v -> v.getPlate().equalsIgnoreCase(req.plate()) && v.isRiding() && v.getDriverEmail() != null)
+                    .filter(v -> v.getPlate().equalsIgnoreCase(req.plate()) && v.isRiding())
                     .findFirst()
-                    .ifPresent(v -> tracker.addBoarded(v.getPlate(), 1, "Passenger boarded",
-                            roads.farePerPax(v.getRouteName(), v.getVehicleType())));
+                    .ifPresent(v -> {
+                        trafficService.recordRide(req.email(), v.getRouteName());
+                        if (v.getDriverEmail() != null) {
+                            tracker.addBoarded(v.getPlate(), 1, "Passenger boarded",
+                                    roads.farePerPax(v.getRouteName(), v.getVehicleType()));
+                        }
+                    });
         }
         return ResponseEntity.ok(Map.of("ok", true, "plate", req.plate()));
     }

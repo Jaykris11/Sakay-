@@ -13,6 +13,25 @@ public class InviteDto { public long RentalId { get; set; } public string HostNa
 public class ShiftDto { public int Earned { get; set; } public int FuelTarget { get; set; } public int BoundaryTarget { get; set; } public string Stage { get; set; } = "FUEL"; }
 
 public class RatingBriefDto { public double Avg { get; set; } public int Count { get; set; } }
+public class TrafficSegmentDto
+{
+    public string AreaName { get; set; } = "";
+    public string RouteName { get; set; } = "";
+    public string Status { get; set; } = "LIGHT";
+    public string Color { get; set; } = "#10B981";
+    public int EstClearMinutes { get; set; }
+    public string EstLabel { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public double[][] Pts { get; set; } = Array.Empty<double[]>();
+}
+public class HabitualAlertDto
+{
+    public string AreaName { get; set; } = "";
+    public int RideCount { get; set; }
+    public string Status { get; set; } = "MODERATE";
+    public int EstClearMinutes { get; set; }
+    public string EstLabel { get; set; } = "";
+}
 public class ReviewDto { public long Id { get; set; } public string Name { get; set; } = ""; public int Stars { get; set; } public List<string> Tags { get; set; } = new(); public string Comment { get; set; } = ""; public long CreatedMs { get; set; } public string Source { get; set; } = ""; }
 public class ReviewBrief { public double Avg { get; set; } public int Count { get; set; } public long LatestId { get; set; } public int LatestStars { get; set; } public string LatestName { get; set; } = ""; public string LatestComment { get; set; } = ""; }
 public class ReviewSummaryDto { public string Plate { get; set; } = ""; public double Avg { get; set; } public int Count { get; set; } public int[] Dist { get; set; } = Array.Empty<int>(); public List<ReviewDto> Reviews { get; set; } = new(); }
@@ -32,6 +51,8 @@ public class NotifyState
     public ShiftDto? Shift { get; set; }
     public ReviewBrief? Reviews { get; set; }
     public Dictionary<string, RatingBriefDto> Ratings { get; set; } = new();
+    public List<TrafficSegmentDto> Traffic { get; set; } = new();
+    public List<HabitualAlertDto> HabitualAlerts { get; set; } = new();
 }
 
 public static class Geo

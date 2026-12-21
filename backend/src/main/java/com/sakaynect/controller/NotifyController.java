@@ -11,6 +11,7 @@ import com.sakaynect.repository.VehicleReviewRepository;
 import com.sakaynect.service.NotifyHub;
 import com.sakaynect.service.PathUtil;
 import com.sakaynect.service.SimulationService;
+import com.sakaynect.service.TrafficService;
 import com.sakaynect.service.TripTracker;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,10 +38,11 @@ public class NotifyController {
     private final RentalRepository rentalRepository;
     private final FriendshipRepository friendshipRepository;
     private final VehicleReviewRepository reviewRepository;
+    private final TrafficService trafficService;
 
     public NotifyController(NotifyHub hub, TripTracker tracker, SimulationService sim, VehicleRepository vehicleRepository,
                             RentalRepository rentalRepository, FriendshipRepository friendshipRepository,
-                            VehicleReviewRepository reviewRepository) {
+                            VehicleReviewRepository reviewRepository, TrafficService trafficService) {
         this.hub = hub;
         this.tracker = tracker;
         this.sim = sim;
@@ -48,6 +50,7 @@ public class NotifyController {
         this.rentalRepository = rentalRepository;
         this.friendshipRepository = friendshipRepository;
         this.reviewRepository = reviewRepository;
+        this.trafficService = trafficService;
     }
 
     // ---------- DTOs ----------
@@ -71,7 +74,9 @@ public class NotifyController {
     public record NotifyState(long nowMs, List<WaitingDto> waiting, List<WaveDto> waves, List<ParaDto> paras, ParaDto myPara,
                               List<HoldDto> holds, List<PingDto> kumpare, List<FriendWaitingDto> friendsWaiting,
                               LobbyDto lobby, List<InviteDto> invites, ShiftDto shift, ReviewBrief reviews,
-                              Map<String, RatingBrief> ratings) {}
+                              Map<String, RatingBrief> ratings,
+                              List<TrafficService.TrafficSegmentDto> traffic,
+                              List<TrafficService.HabitualAlertDto> habitualAlerts) {}
 
     public record PresenceReq(String email, String name, double lat, double lng, String route, String dest, String groupTag) {}
     public record WaveReq(String email, String plate) {}
@@ -224,7 +229,14 @@ public class NotifyController {
                 invites.add(new InviteDto(ld.rentalId(), ld.hostName(), ld.pickup(), ld.dropoff(), ld.perHead(), ld.members().size()));
             }
         }
-        return new NotifyState(now, waiting, waves, paras, myPara, holds, kumpare, friendsWaiting, lobby, invites, shift, reviewBrief, ratingsByPlate());
+        return new NotifyState(now, waiting, waves, paras, myPara, holds, kumpare, friendsWaiting, lobby, invites, shift, reviewBrief, ratingsByPlate(),
+                trafficService.getTrafficSegments(), trafficService.getHabitualAlerts(me));
+    }
+
+    @PostMapping("/traffic/cycle")
+    public ResponseEntity<?> cycleTraffic(@RequestParam(defaultValue = "") String area) {
+        var updated = trafficService.cycleTraffic(area);
+        return updated == null ? ResponseEntity.badRequest().build() : ResponseEntity.ok(updated);
     }
 
     // ---------- Commands ----------
