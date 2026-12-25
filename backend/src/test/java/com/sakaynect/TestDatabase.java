@@ -17,7 +17,7 @@ public final class TestDatabase {
         if (pg == null) {
             try {
                 pg = EmbeddedPostgres.builder().start();
-                run("schema.sql", "migrations/001_komyut.sql", "migrations/002_driver_approval.sql", "demo_data.sql", "demo_accounts.sql");
+                run("schema.sql", "migrations/001_komyut.sql", "migrations/002_driver_approval.sql", "migrations/003_ibaan_route.sql", "demo_data.sql", "demo_accounts.sql");
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

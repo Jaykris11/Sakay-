@@ -38,6 +38,7 @@ public class TrafficService {
         CORRIDORS.put("SM City Lipa – Ayala Hwy", "SM City Lipa → Robinsons Lipa");
         CORRIDORS.put("Lipa Public Market – JP Laurel Hwy", "Lipa Public Market → DLSL Marawoy");
         CORRIDORS.put("Tambo – STAR Tollway Exit", "Lipa Public Market → Tambo Exit");
+        CORRIDORS.put("Lipa – Ibaan Road", "Redemptorist Lipa → Ibaan Public Market");
     }
 
     private final Map<String, Deque<Sample>> live = new ConcurrentHashMap<>();
@@ -58,6 +59,7 @@ public class TrafficService {
     /** The corridor a named route mostly runs along. */
     static String corridorOf(String route) {
         String s = route == null ? "" : route.toLowerCase();
+        if (s.contains("ibaan")) return "Lipa – Ibaan Road";   // before "market": Ibaan has one too
         if (s.contains("tambo") || s.contains("star")) return "Tambo – STAR Tollway Exit";
         if (s.contains("dlsl") || s.contains("market")) return "Lipa Public Market – JP Laurel Hwy";
         return "SM City Lipa – Ayala Hwy";

@@ -25,6 +25,7 @@ class TrafficServiceTest {
         assertEquals("LIVE", c.source());
         assertEquals("HEAVY", c.level());
         assertEquals(2, c.vehicles());
+        assertEquals("Lipa – Ibaan Road", TrafficService.corridorOf("Redemptorist Lipa → Ibaan Public Market"));
         assertEquals("SMOOTH", TrafficService.level(7));
         assertEquals("SEVERE", TrafficService.level(1));
     }

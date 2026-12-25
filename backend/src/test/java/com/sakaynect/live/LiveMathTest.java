@@ -54,7 +54,7 @@ class LiveMathTest {
     @Test
     void bundledRoutesAreRoadGeometry() throws Exception {
         RouteCatalog catalog = new RouteCatalog(new ObjectMapper());
-        assertEquals(5, catalog.all().size());
+        assertEquals(6, catalog.all().size());
         catalog.all().values().forEach(r -> assertTrue(r.points().length > 100 && r.length() > 2000));
     }
 

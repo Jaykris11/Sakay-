@@ -177,9 +177,12 @@ class KomyutApiTest {
 
     @Test
     void demoAccountsWorkAndTheScriptCanRunAgain() {
-        TestDatabase.run("demo_accounts.sql", "migrations/002_driver_approval.sql");
-        assertEquals(7, jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email LIKE '%@demo.komyut'", Integer.class));
-        assertEquals(5, jdbc.queryForObject("SELECT COUNT(DISTINCT route_name) FROM vehicles WHERE plate LIKE 'DEMO %'", Integer.class));
+        TestDatabase.run("demo_accounts.sql", "migrations/002_driver_approval.sql", "migrations/003_ibaan_route.sql");
+        assertEquals(26, jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email LIKE '%@demo.komyut'", Integer.class));
+        assertEquals(6, jdbc.queryForObject("SELECT COUNT(DISTINCT route_name) FROM vehicles WHERE plate LIKE 'DEMO %'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM route_stops WHERE name = 'Ibaan Public Market'", Integer.class));
+        assertEquals(java.util.Set.of("JEEPNEY", "TRICYCLE"), java.util.Set.copyOf(jdbc.queryForList(
+                "SELECT vehicle_type FROM todas WHERE route_name = 'Redemptorist Lipa → Ibaan Public Market'", String.class)));
         for (String[] a : new String[][] {{"driver5@demo.komyut", "DRIVER"}, {"commuter2@demo.komyut", "COMMUTER"}}) {
             var res = call(HttpMethod.POST, "/api/auth/login", null, Map.of("email", a[0], "password", "KomyutDemo5", "role", a[1]));
             assertEquals(200, res.getStatusCode().value());
