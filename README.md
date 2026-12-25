@@ -1,34 +1,31 @@
-# Sakay!
+# Komyut
 
-Live multi-platform transit, TODA, *Arkila* rental, and Area Traffic tracker for **Lipa City, Batangas**, built with:
-- **Database:** Supabase (PostgreSQL / SQL)
-- **Backend (Eclipse IDE):** Java 17 + Spring Boot 3.4.1 + Spring Data JPA (`backend/`)
-- **Frontend (Mobile & PC):** .NET 11 MAUI + **OpenStreetMap / Esri World Street Map** + **OSRM** (`SakaynectApp/`)
+Live jeepneys, tricycles and buses for Lipa City, Batangas. Commuters see vehicles moving on a map, drivers see commuters who chose to share, and friends can see each other. Komyut is not a ride-hailing app.
 
----
+- `backend/`: Java 17, Spring Boot 3.4, PostgreSQL (Supabase), WebSocket
+- `SakaynectApp/`: .NET 11 MAUI app for Android and Windows
+- `sql/`: schema, migrations, sample data for development
+- `brand/`: logos, illustrations and the script that generates every app graphic
+- `tools/`: load test, route geometry download
 
-## Key Features
-- **Live Vehicle & TODA Tracking:** Real-time road-following vehicles (Jeepneys, Buses, Tricycles) and live TODA queue counts (`parked_inside` / `capacity`).
-- **Commuter & Driver Flows:** Boarding (`Ride this vehicle`), **Wave** within 250 m, **"Para Po!"** drop-off alerts, ***Arkila*** group vehicle rentals, **Friend Radar**, **Kumpare** driver presets, and post-ride **ratings & comments**.
-- **Area Traffic & Habitual Ride Alert:** Non-intrusive toggleable Lipa corridor traffic overlay (`TrafficToggleBtn` / Profile `Area traffic layer` switch) + **15+ ride habitual corridor alert** showing area name, traffic status (`MODERATE` / `HEAVY`), and **estimated clearance/easing time** (clearly labeled as an estimate).
+## How it works
 
----
+| | |
+|---|---|
+| Vehicles | A driver goes live and the phone's GPS is sent about every 3 s. Fixes are matched to the route's road. No fix for 30 s shows as delayed, 2 min removes it. Nothing is simulated. |
+| Traffic | Measured from the speed of live vehicles. "Live" needs two vehicles within 10 minutes. Otherwise it is an estimate from past observations for that weekday and hour, or unknown. |
+| Drivers | Approved drivers who are live see commuters within 1 km who opted in: a spot rounded to about 100 m, no name. |
+| Friends | Both people must add each other, and each decides whether to share. |
 
-## Setup & Running Locally
+Positions live in memory only. Location updates never write to the database.
 
-### 1. Supabase (SQL)
-1. Run `sql/schema.sql` in **Supabase Dashboard → SQL Editor → New Query** for the base schema and Lipa City demo accounts (all demo accounts use password `password123`).
-2. Run `sql/area_traffic_habitual.sql` to add `user_corridor_rides` and seed 15+ rides for `juan@sakay.ph` and `kuya.ben@sakay.ph` (safe to run independently; backend also keeps an in-memory fallback).
+## Run it locally
 
-### 2. Eclipse IDE (Java Backend)
-- Import `backend/` as **Existing Maven Project**.
-- Copy `backend/src/main/resources/application-example.properties` to `application.properties` (excluded by `.gitignore`) and fill in your Supabase PostgreSQL Session Pooler credentials.
-- Run `SakaynectApplication.java` as **Java Application** (`http://localhost:8080`).
+1. New database: run `sql/schema.sql`, then `sql/migrations/001_komyut.sql`, and for sample accounts `sql/demo_data.sql`.
+   Existing Sakay database: run only `sql/migrations/001_komyut.sql`.
+2. Copy `backend/src/main/resources/application-example.properties` to `application.properties` (git-ignored) and fill it in.
+3. `cd backend && ./mvnw spring-boot:run` (needs a JDK 17 or newer)
+4. Open `SakaynectApp/SakaynectApp.csproj` in Visual Studio and run it.
 
-### 3. Visual Studio 2022 / .NET 11 MAUI (`SakaynectApp/`)
-- Open `SakaynectApp/SakaynectApp.csproj` (targets `net11.0-android` and `net11.0-windows10.0.19041.0`) and press **F5**.
-
----
-
-## Documentation
-- **BSU CICS Project Report Draft:** [docs/SAKAY_BSU_CICS_Report.md](docs/SAKAY_BSU_CICS_Report.md)
+Deploying, environment variables, app builds and driver approval: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Tests and load results: [docs/TESTING.md](docs/TESTING.md).
