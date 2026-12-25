@@ -1,6 +1,6 @@
 # Komyut brand
 
-**Idea.** Jepoy is a jeepney with a face: the windshield is his eyes, the grille his grin, the signboard his cap. He is the O in the wordmark, the app icon, the intro and the one who speaks up when something happens.
+**Idea.** The word is the vehicle: the letters of KOMYUT are bent into the body of a jeepney, with a roof, a hood, painted stripes and wheels, and someone looking out of the O. Jepoy is the character. He wears headphones and holds a phone for commuters, and a cap, moustache and towel for drivers. Without a costume he is the app icon.
 
 | Colour | Hex | Use |
 |---|---|---|
@@ -11,9 +11,9 @@
 
 Traffic colours on the map mean traffic and nothing else.
 
-**Type.** Titan One for the wordmark and headings, Barlow for the interface, Barlow Condensed for route signs (all SIL Open Font License, in `SakaynectApp/Resources/Fonts`).
+**Type.** Titan One for headings and as the base of the wordmark, Barlow for the interface, Barlow Condensed for route signs (all SIL Open Font License, in `SakaynectApp/Resources/Fonts`).
 
 **Files.** Don't edit the generated images by hand.
 - `tools/build_brand.py` draws the logos, Jepoy's layers, scenes and icons as SVG (needs `fonttools`).
 - `tools/render_vehicles.mjs` renders the 3D vehicles in `vehicles.html` for the map (48 directions each) and as portraits. It needs a folder with `three` installed: `node brand/tools/render_vehicles.mjs <folder>`.
-- The letter positions in the animated logo (`SakaynectApp/Controls/LogoStage.cs`) match `wordmark()` in `build_brand.py`.
+- The wheel positions in the animated logo (`SakaynectApp/Controls/LogoStage.cs`) match `WHEELS` in `build_brand.py`.

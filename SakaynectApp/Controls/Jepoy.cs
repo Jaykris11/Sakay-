@@ -1,25 +1,43 @@
 namespace SakaynectApp.Controls;
 
-/// <summary>Jepoy the jeepney, drawn in layers so he can blink, look around, wave and hide his eyes.</summary>
+/// <summary>
+/// Jepoy the jeepney, drawn in layers so he can blink, look around, wave and hide his eyes.
+/// He dresses for who is using the app: headphones and a phone for commuters, a cap and moustache for drivers.
+/// </summary>
 public class Jepoy : Grid
 {
-    private readonly Image _body = Layer("body"), _eyes = Layer("eyes"), _lids = Layer("lids"), _blink = Layer("blink"), _happy = Layer("happy"),
-        _arms = Layer("arms"), _armL = Layer("arm_l"), _wave = Layer("wave"), _hide = Layer("hide");
+    private readonly Image _body = Layer(), _eyes = Layer("eyes"), _blink = Layer(), _happy = Layer(), _top = Layer(),
+        _arms = Layer(), _armL = Layer(), _wave = Layer("wave"), _hands = Layer("hands");
     private IDispatcherTimer? _clock;
     private bool _hiding, _smiling, _waving;
     private int _next;
+    private const double W = 300;
+    private string _role = "";
 
-    /// <summary>Without arms he fits inside the wordmark.</summary>
-    public bool ShowArms { get; set; } = true;
+    /// <summary>"commuter", "driver", or "plain" for the brand character without a costume or arms.</summary>
+    public string Role
+    {
+        get => _role;
+        set
+        {
+            if (_role == value) return;
+            _role = value;
+            foreach (var (image, part) in new[] { (_body, "body"), (_blink, "blink"), (_happy, "happy"), (_top, "top") }) image.Source = $"jepoy_{value}_{part}.png";
+            if (HasArms) (_arms.Source, _armL.Source) = ($"jepoy_{value}_arms.png", $"jepoy_{value}_arm_l.png");
+            Draw();
+        }
+    }
 
-    private static Image Layer(string name) => new() { Source = $"jepoy_{name}.png", Aspect = Aspect.AspectFit, InputTransparent = true };
+    private bool HasArms => _role != "plain";
+
+    private static Image Layer(string? name = null) => new() { Source = name == null ? null : $"jepoy_{name}.png", Aspect = Aspect.AspectFit, InputTransparent = true };
 
     public Jepoy()
     {
         AnchorY = 1;   // he squashes against the road, not around his middle
-        (_wave.AnchorX, _wave.AnchorY) = (.81, .67);   // his elbow
-        foreach (var l in new[] { _body, _eyes, _lids, _blink, _happy, _armL, _wave, _arms, _hide }) Add(l);
-        Draw();
+        (_wave.AnchorX, _wave.AnchorY) = (.84, .66);   // his elbow
+        foreach (var l in new[] { _body, _eyes, _blink, _happy, _top, _armL, _wave, _arms, _hands }) Add(l);
+        Role = "commuter";
         AutomationProperties.SetIsInAccessibleTree(this, false);
         Loaded += (_, _) => Start();
         Unloaded += (_, _) => { _clock?.Stop(); this.AbortAnimation("idle"); };
@@ -27,13 +45,22 @@ public class Jepoy : Grid
 
     private void Draw(bool blink = false)
     {
-        var closed = _hiding || _smiling || blink;
-        _eyes.IsVisible = _lids.IsVisible = !closed;
-        _blink.IsVisible = blink && !_hiding && !_smiling;
+        _eyes.IsVisible = !(_hiding || _smiling || blink);
+        _blink.IsVisible = _hiding || blink && !_smiling;
         _happy.IsVisible = _smiling && !_hiding;
-        _hide.IsVisible = _hiding;
-        _arms.IsVisible = ShowArms && !_hiding && !_waving;
-        _armL.IsVisible = _wave.IsVisible = ShowArms && !_hiding && _waving;
+        _hands.IsVisible = _hiding;
+        _arms.IsVisible = HasArms && !_hiding && !_waving;
+        _armL.IsVisible = _wave.IsVisible = HasArms && !_hiding && _waving;
+    }
+
+    /// <summary>Ducks down as one character and springs up as the other.</summary>
+    public async Task BecomeAsync(string role)
+    {
+        if (_role == role) return;
+        if (!Motion.On) { Role = role; return; }
+        await Task.WhenAll(this.ScaleYToAsync(.25, 130, Easing.CubicIn), this.ScaleXToAsync(1.25, 130, Easing.CubicIn));
+        Role = role;
+        await Task.WhenAll(this.ScaleYToAsync(1, 420, Easing.SpringOut), this.ScaleXToAsync(1, 420, Easing.SpringOut));
     }
 
     private void Start()
@@ -51,15 +78,16 @@ public class Jepoy : Grid
         };
         _clock.Start();
         // an idling engine
-        new Animation { { 0, .5, new Animation(v => _body.TranslationY = v, 0, -1.2) }, { .5, 1, new Animation(v => _body.TranslationY = v, -1.2, 0) } }
+        void Shake(double v) => _body.TranslationY = _blink.TranslationY = _happy.TranslationY = _top.TranslationY = v;
+        new Animation { { 0, .5, new Animation(Shake, 0, -1.1) }, { .5, 1, new Animation(Shake, -1.1, 0) } }
             .Commit(this, "idle", length: 520, repeat: () => true);
     }
 
     /// <summary>-1 to 1 on each axis.</summary>
     public void Look(double x, double y)
     {
-        var k = Width > 0 ? Width / 280 : .5;
-        _ = _eyes.TranslateToAsync(x * 11 * k, y * 7 * k, 160, Easing.CubicOut);
+        var k = Width > 0 ? Width / W : .5;
+        _ = _eyes.TranslateToAsync(x * 13 * k, y * 9 * k, 160, Easing.CubicOut);
     }
 
     public void Hide(bool on)
@@ -67,7 +95,7 @@ public class Jepoy : Grid
         if (_hiding == on) return;
         _hiding = on;
         Draw();
-        if (on) _hide.Pop(.86, 260);
+        if (on) _hands.Pop(.86, 260);
     }
 
     public void Smile(bool on) { _smiling = on; Draw(); }

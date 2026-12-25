@@ -15,7 +15,7 @@ public partial class SplashPage : ContentPage
         var restoring = App.Api.RestoreAsync();
         await Logo.PlayAsync();
         var signedIn = await restoring;
-        await Task.WhenAll(Logo.FadeToAsync(0, 150), Logo.ScaleToAsync(.92, 150, Easing.CubicIn));
+        await Logo.LeaveAsync();
         App.Show(signedIn ? new HomePage() : new LoginPage());
     }
 }

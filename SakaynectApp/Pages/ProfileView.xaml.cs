@@ -19,6 +19,7 @@ public partial class ProfileView : ContentView
         NameText.Text = u.FullName;
         EmailText.Text = u.Email;
         RoleText.Text = u.IsDriver ? "Driver" : "Commuter";
+        Mascot.Role = u.IsDriver ? "driver" : "commuter";
         VehicleBox.IsVisible = u.IsDriver;
         if (u.IsDriver)
         {
@@ -82,7 +83,7 @@ public partial class ProfileView : ContentView
 
     private async void OnLogout(object? s, EventArgs e)
     {
-        if (!await Pop.AskAsync("goodbye", "Leaving already?", "You'll need your email and password to get back in.", "Log out", "Stay", danger: true)) return;
+        if (!await Pop.AskAsync(App.Api.User?.IsDriver == true ? "goodbye_driver" : "goodbye", "Leaving already?", "You'll need your email and password to get back in.", "Log out", "Stay", danger: true)) return;
         LogoutButton.IsEnabled = false;
         await _home.ShutdownAsync();
         await App.Api.LogoutAsync();

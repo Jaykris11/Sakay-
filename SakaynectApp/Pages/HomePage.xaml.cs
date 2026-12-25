@@ -14,6 +14,8 @@ public record SheetRow(string Key, string Art, string Title, string Route, strin
 }
 public record SearchHit(string Art, string Title, string Subtitle, Func<Task> Open);
 
+public record Place(string Name, double Lat, double Lng, string Note);
+
 /// <summary>The map, its bottom sheet and the tabs. Commuters and drivers share the map but get different sheets.</summary>
 public partial class HomePage : ContentPage
 {
@@ -40,6 +42,9 @@ public partial class HomePage : ContentPage
     private TransitRoute? _route;
     private Eta? _eta;
     private string? _rideError;
+    private Place? _start;                      // where the commuter says they are; null means this device's own location
+    private bool _pickingStart;
+    private HashSet<string>? _group;            // plates in the crowd the user tapped
     private bool _mapReady, _gotFrame, _wantLive, _alive = true, _paused;
     private bool _trafficOn = Preferences.Get("komyut_traffic", false);
     private long _serverNow;
@@ -64,6 +69,8 @@ public partial class HomePage : ContentPage
         ProfileTab.Attach(this);
         ShowTab(MapTab);
         UpdateTrafficButton();
+        StartBox.IsVisible = !_driver;
+        ShowStart();
 
         _live.Frame += OnFrame;
         _live.Opened += OnOpened;
@@ -189,7 +196,7 @@ public partial class HomePage : ContentPage
     private void OnMoved(Location l)
     {
         Js("me", l.Latitude, l.Longitude, l.Accuracy ?? 0);
-        PlaceText.Text = Nearby(l);
+        ShowStart();
         // positions leave the phone only while the driver is live or the commuter is sharing
         var share = _driver ? _wantLive : _me.ShareFriends || _me.ShareDrivers;
         if (share && _sinceSent.ElapsedMilliseconds >= (_driver ? 2500 : 8000))
@@ -199,9 +206,38 @@ public partial class HomePage : ContentPage
         }
     }
 
+    /// <summary>Distances and arrival times count from here. Sharing and boarding always use the real GPS position.</summary>
+    private Location? Here => _start == null ? _gps.Last : new Location(_start.Lat, _start.Lng);
+
+    private static bool InArea(Location l) => Meters(l, 13.947, 121.156) < 20_000;
+
+    private void ShowStart()
+    {
+        var gps = _gps.Last;
+        PlaceText.Text = !_driver ? "Where are you going?" : gps == null ? "Lipa City" : Nearby(gps);
+        var known = _start != null || gps != null && InArea(gps);
+        StartText.Text = _start != null ? "From " + _start.Name : known ? Nearby(gps!) : "Where are you?";
+        StartAction.Text = known ? "Change" : "Choose a place";
+    }
+
+    private void SetStart(Place? place)
+    {
+        _start = place;
+        _eta = null;
+        Js("here", place?.Lat, place?.Lng, place?.Name);
+        if (place == null) OnLocate(null, EventArgs.Empty);
+        ShowStart();
+        StartBox.Pop(.85);
+        Refresh();
+    }
+
+    /// <summary>Every place Komyut knows: terminals and stops.</summary>
+    private IEnumerable<Place> Places() => _terminals.GroupBy(t => t.AreaName).Select(g => new Place(g.Key, g.First().Lat, g.First().Lng, "Terminal"))
+        .Concat(_routes.SelectMany(r => r.Stops).Select(x => new Place(x.Name, x.Lat, x.Lng, "Stop")));
+
     private string Nearby(Location l)
     {
-        var spots = _routes.SelectMany(r => r.Stops).Select(s => (s.Name, s.Lat, s.Lng)).Concat(_terminals.Select(t => (Name: t.AreaName, t.Lat, t.Lng)));
+        var spots = Places();
         var best = spots.Select(s => (s.Name, D: Meters(l, s.Lat, s.Lng))).OrderBy(s => s.D).FirstOrDefault();
         return best.Name != null && best.D < 1200 ? "Near " + best.Name : best.D < 20_000 ? "Lipa City" : "Lipa City (you're outside the area)";
     }
@@ -233,7 +269,7 @@ public partial class HomePage : ContentPage
         catch (ApiException) { return; }
         Refresh();
         if (_api.User is { DriverVerified: true } && _alive)
-            await Pop.AskAsync("success", "You're approved!", "Your vehicle can go on the map now. Tap Go live when you start your trip.", "Let's go");
+            await Pop.AskAsync("approved", "You're approved!", "Your vehicle can go on the map now. Tap Go live when you start your trip.", "Let's go");
     }
 
     // ---------- map bridge ----------
@@ -258,6 +294,7 @@ public partial class HomePage : ContentPage
         if (_vehicles.Count > 0 || _friends.Count > 0 || _commuters.Count > 0)
             Js("frame", new LiveFrame(_serverNow, [.. _vehicles.Values], null, _friends, _commuters, null));
         if (_gps.Last is { } l) Js("me", l.Latitude, l.Longitude, l.Accuracy ?? 0);
+        if (_start is { } from) Js("here", from.Lat, from.Lng, from.Name);
         if (_trafficOn) Js("traffic", _traffic);
         Js("start");
     }
@@ -282,7 +319,15 @@ public partial class HomePage : ContentPage
                 double N(string k) => double.Parse(q[k]!, CultureInfo.InvariantCulture);
                 _live.SetView(N("s"), N("w"), N("n"), N("e"));
                 break;
-            case "select": Select(q["key"], fromMap: true); break;
+            case "select":
+                if (q["key"] == "") _group = null;
+                Select(q["key"], fromMap: true);
+                break;
+            case "group":
+                _group = q["plates"]!.Split('|').ToHashSet();
+                Select(null, fromMap: true);
+                Snap(Half);
+                break;
             case "unfollow": _following = null; Refresh(); break;
         }
     }
@@ -314,7 +359,7 @@ public partial class HomePage : ContentPage
     private async Task LoadEtaAsync()
     {
         var plate = SelectedVehicle?.Plate;
-        if (plate == null || _gps.Last is not { } here) return;
+        if (plate == null || Here is not { } here) return;
         try
         {
             var eta = await _api.EtaAsync(plate, here.Latitude, here.Longitude);
@@ -385,14 +430,16 @@ public partial class HomePage : ContentPage
 
     private void RefreshVehicles()
     {
-        var here = _gps.Last;
-        var list = _vehicles.Values.Where(v => (_type == "ALL" || v.Type == _type) && (_route == null || v.Route == _route.Name))
+        var here = Here;
+        GroupFilter.IsVisible = _group != null;
+        RouteFilter.IsVisible = _route != null && _group == null;
+        var list = _vehicles.Values.Where(v => (_group == null || _group.Contains(v.Plate)) && (_type == "ALL" || v.Type == _type) && (_route == null || v.Route == _route.Name))
             .Select(v => (v, d: here == null ? double.MaxValue : Meters(here, v.Lat, v.Lng)))
             .OrderBy(x => x.d).ThenBy(x => x.v.Plate, StringComparer.Ordinal).Take(40).ToList();
         var noun = _type switch { "JEEPNEY" => "jeepney", "TRICYCLE" => "tricycle", "BUS" => "bus", _ => "vehicle" };
         ListTitle.Text = !_gotFrame ? "Finding vehicles" : list.Count == 0 ? "No " + Plural(noun) + " here yet"
-            : list.Count == 1 ? $"1 {noun} in this area" : $"{list.Count} {Plural(noun)} in this area";
-        ListSubtitle.Text = here == null || Meters(here, 13.947, 121.156) > 20_000 ? "Move the map to look around Lipa" : "Closest to you first";
+            : list.Count == 1 ? $"1 {noun} in this area" : $"{list.Count} {Plural(noun)} " + (_group == null ? "in this area" : "in this spot");
+        ListSubtitle.Text = here == null || !InArea(here) ? "Choose where you are to see the closest first" : _start != null ? $"Closest to {_start.Name} first" : "Closest to you first";
         Sync(list.Select(x => new SheetRow("v:" + x.v.Plate, ArtOf(x.v.Type), $"{NameOf(x.v.Type)} {x.v.Plate}", x.v.Route,
             here == null ? "" : DistanceText(x.d), StatusOf(x.v), Current(x.v) && x.v.Status == "LIVE" ? Live : Muted)).ToList());
         ShowEmpty(list.Count == 0, "scene_no_vehicles.png", "No one is live in this part of the map",
@@ -463,7 +510,7 @@ public partial class HomePage : ContentPage
             DetailTitle.Text = f.Name;
             DetailArt.Source = f.VehicleType == null ? "komyut_commuter.png" : ArtOf(f.VehicleType);
             DetailRoute.IsVisible = false;
-            EtaValue.Text = _gps.Last is { } here ? DistanceText(Meters(here, f.Lat, f.Lng)) + " away" : "On the map";
+            EtaValue.Text = Here is { } here ? DistanceText(Meters(here, f.Lat, f.Lng)) + " away" : "On the map";
             EtaNote.Text = "Updated " + Ago(f.At);
             StateValue.Text = f.Plate != null ? (f.Activity == "DRIVING" ? "Driving" : "Riding") : ActivityOf(f.Activity);
             StateNote.Text = f.Plate ?? "";
@@ -493,7 +540,7 @@ public partial class HomePage : ContentPage
             DetailArt.Source = ArtOf(v.Type);
             DetailRoute.IsVisible = true;
             DetailRoute.Route = v.Route;
-            var here = _gps.Last;
+            var here = Here;
             var live = Current(v) && v.Status == "LIVE";
             if (live && _eta is { Available: true })
             {
@@ -503,7 +550,7 @@ public partial class HomePage : ContentPage
             else
             {
                 EtaValue.Text = here == null ? "No estimate" : DistanceText(Meters(here, v.Lat, v.Lng)) + " away";
-                EtaNote.Text = here == null ? "Turn on location to see arrival time" : _eta?.Reason ?? "";
+                EtaNote.Text = here == null ? "Choose where you are to see arrival time" : _eta?.Reason ?? "";
             }
             StateValue.Text = live ? (v.Kph >= 3 ? $"{v.Kph} km/h" : "Stopped") : Current(v) ? "Parked" : "Signal lost";
             StateNote.Text = live && v.Heading is { } h && v.Kph >= 3 ? $"Heading {Compass(h)}, {Ago(v.At)}" : "Updated " + Ago(v.At);
@@ -552,12 +599,14 @@ public partial class HomePage : ContentPage
         ApplyFilter();
     }
 
+    private void OnClearGroup(object? s, EventArgs e) { _group = null; Refresh(); }
+
     private void SetRoute(TransitRoute? route)
     {
         _route = route;
-        RouteFilter.IsVisible = route != null;
+        _group = null;
         RouteFilterSign.Route = route?.Name ?? "";
-        Js("route", route);
+        Js("route", route, true);
         ApplyFilter();
     }
 
@@ -569,8 +618,13 @@ public partial class HomePage : ContentPage
 
     private void OnClearRoute(object? s, EventArgs e) => SetRoute(null);
 
-    private async void OnOpenSearch(object? s, TappedEventArgs e)
+    private void OnOpenSearch(object? s, TappedEventArgs e) => _ = OpenSearchAsync(pickingStart: false);
+    private void OnPickStart(object? s, TappedEventArgs e) => _ = OpenSearchAsync(pickingStart: true);
+
+    private async Task OpenSearchAsync(bool pickingStart)
     {
+        _pickingStart = pickingStart;
+        SearchEntry.Placeholder = pickingStart ? "Where are you now?" : "Place, route or plate";
         SearchPanel.IsVisible = true;
         SearchPanel.Enter(0, 40, 220);
         SearchEntry.Text = "";
@@ -587,14 +641,21 @@ public partial class HomePage : ContentPage
     private void ShowHits(string query)
     {
         var hits = new List<SearchHit>();
-        foreach (var r in _routes)
+        var picking = _pickingStart;
+        if (picking)
         {
-            var type = _terminals.FirstOrDefault(t => t.RouteName == r.Name)?.VehicleType ?? "JEEPNEY";
-            hits.Add(new SearchHit(ArtOf(type), RouteSign.Display(r.Name), NameOf(type) + " route", () => { SetRoute(r); var m = r.Path[r.Path.Length / 4]; Js("goTo", m[0], m[1], 14); return Task.CompletedTask; }));
+            var gps = _gps.Last;
+            hits.Add(new SearchHit("ic_locate.png", "Use my current location", gps == null ? "Needs location turned on" : Nearby(gps), () => { SetStart(null); return Task.CompletedTask; }));
         }
-        foreach (var (name, lat, lng, note) in _terminals.GroupBy(t => t.AreaName).Select(g => (g.Key, g.First().Lat, g.First().Lng, "Terminal area"))
-                     .Concat(_routes.SelectMany(r => r.Stops).Select(x => (x.Name, x.Lat, x.Lng, "Stop"))))
-            hits.Add(new SearchHit("ic_locate.png", name, note, () => { Js("goTo", lat, lng, 16); return Task.CompletedTask; }));
+        else foreach (var r in _routes)
+        {
+            var types = _terminals.Where(t => t.RouteName == r.Name).Select(t => t.VehicleType).Distinct().ToList();
+            var type = types.FirstOrDefault() ?? "JEEPNEY";
+            hits.Add(new SearchHit(ArtOf(type), RouteSign.Display(r.Name), (types.Count > 1 ? string.Join(" and ", types.Select((t, i) => i == 0 ? NameOf(t) : NameOf(t).ToLowerInvariant())) : NameOf(type)) + " route", () => { SetRoute(r); return Task.CompletedTask; }));
+        }
+        foreach (var place in Places())
+            hits.Add(new SearchHit("ic_pin.png", place.Name, place.Note, () => { if (picking) SetStart(place); else Js("goTo", place.Lat, place.Lng, 16); return Task.CompletedTask; }));
+        if (!picking)
         foreach (var v in _vehicles.Values)
             hits.Add(new SearchHit(ArtOf(v.Type), $"{NameOf(v.Type)} {v.Plate}", StatusOf(v) + " on " + RouteSign.Display(v.Route), () => { Select("v:" + v.Plate); return Task.CompletedTask; }));
         var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries);

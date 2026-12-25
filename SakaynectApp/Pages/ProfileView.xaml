@@ -9,7 +9,7 @@
             <Border BackgroundColor="{StaticResource Yellow}" StrokeThickness="0" StrokeShape="RoundRectangle 26">
                 <Grid HeightRequest="132">
                     <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="190" HeightRequest="190" HorizontalOptions="End" VerticalOptions="Start" TranslationX="46" TranslationY="-22" />
-                    <c:Jepoy x:Name="Mascot" WidthRequest="140" HeightRequest="120" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,8,-8" />
+                    <c:Jepoy x:Name="Mascot" WidthRequest="136" HeightRequest="131" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,8,-10" />
                     <VerticalStackLayout VerticalOptions="Center" Margin="20,0,150,0">
                         <Label x:Name="NameText" FontFamily="Display" FontSize="22" MaxLines="2" LineBreakMode="TailTruncation" SemanticProperties.HeadingLevel="Level1" />
                         <Label x:Name="EmailText" FontSize="14" LineBreakMode="TailTruncation" />

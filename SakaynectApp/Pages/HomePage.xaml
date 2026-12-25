@@ -27,6 +27,15 @@
                         </Border>
                     </Grid>
                 </Border>
+                <!-- where the commuter starts from: this device's location or a place they pick -->
+                <Border x:Name="StartBox" IsVisible="False" Style="{StaticResource Floating}" Padding="12,0,14,0" HeightRequest="42" HorizontalOptions="Start">
+                    <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnPickStart" /></Border.GestureRecognizers>
+                    <HorizontalStackLayout Spacing="8">
+                        <Image Source="ic_pin.png" WidthRequest="20" HeightRequest="20" VerticalOptions="Center" />
+                        <Label x:Name="StartText" FontFamily="SemiBold" FontSize="14" VerticalOptions="Center" />
+                        <Label x:Name="StartAction" Text="Change" TextColor="{StaticResource Blue}" FontFamily="SemiBold" FontSize="14" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
                 <!-- one line of status, only when there is something the user should know -->
                 <Border x:Name="StatusBar" IsVisible="False" StrokeThickness="0" StrokeShape="RoundRectangle 16" BackgroundColor="{StaticResource Ink}" Padding="14,7" HorizontalOptions="Start">
                     <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnStatusTapped" /></Border.GestureRecognizers>
@@ -86,6 +95,10 @@
                         <Grid x:Name="RouteFilter" Grid.Row="1" IsVisible="False" ColumnDefinitions="*,Auto" Margin="16,0,8,4">
                             <c:RouteSign x:Name="RouteFilterSign" VerticalOptions="Center" />
                             <Button Grid.Column="1" Text="Clear route" Clicked="OnClearRoute" Style="{StaticResource Quiet}" FontSize="14" />
+                        </Grid>
+                        <Grid x:Name="GroupFilter" Grid.Row="1" IsVisible="False" ColumnDefinitions="*,Auto" Margin="16,0,8,4">
+                            <Label Text="Only the vehicles in this spot" Style="{StaticResource Small}" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Text="Show all" Clicked="OnClearGroup" Style="{StaticResource Quiet}" FontSize="14" />
                         </Grid>
                         <Grid x:Name="TrafficRow" Grid.Row="2" IsVisible="False" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="16,2,16,10">
                             <BoxView x:Name="TrafficColor" WidthRequest="22" HeightRequest="6" CornerRadius="3" VerticalOptions="Center" />

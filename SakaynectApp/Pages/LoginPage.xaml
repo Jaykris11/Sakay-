@@ -12,9 +12,9 @@
                 <Grid HeightRequest="256" IsClippedToBounds="True" BackgroundColor="{StaticResource Yellow}">
                     <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="230" HeightRequest="230" HorizontalOptions="End" VerticalOptions="Start" TranslationX="86" TranslationY="-92" />
                     <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="260" HeightRequest="260" HorizontalOptions="Start" VerticalOptions="End" TranslationX="-128" TranslationY="118" />
-                    <Label Text="KOMYUT" FontFamily="Display" FontSize="25" Margin="24,20,0,0" VerticalOptions="Start" HorizontalOptions="Start" SemanticProperties.Description="Komyut" />
-                    <c:Jepoy x:Name="Mascot" WidthRequest="224" HeightRequest="192" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,-6" />
-                    <Border x:Name="Bubble" BackgroundColor="White" Stroke="{StaticResource Ink}" StrokeThickness="2.5" StrokeShape="RoundRectangle 16,16,2,16" Padding="12,6" HorizontalOptions="Center" VerticalOptions="Start" TranslationX="122" Margin="0,46,0,0" AnchorX="0" AnchorY="1">
+                    <Image Source="logo_word.png" WidthRequest="142" HeightRequest="56" Margin="16,14,0,0" VerticalOptions="Start" HorizontalOptions="Start" SemanticProperties.Description="Komyut" />
+                    <c:Jepoy x:Name="Mascot" WidthRequest="206" HeightRequest="199" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,-14" />
+                    <Border x:Name="Bubble" BackgroundColor="White" Stroke="{StaticResource Ink}" StrokeThickness="2.5" StrokeShape="RoundRectangle 16,16,2,16" Padding="12,6" HorizontalOptions="Center" VerticalOptions="Start" TranslationX="132" Margin="0,30,0,0" AnchorX="0" AnchorY="1">
                         <Label x:Name="BubbleText" FontFamily="SemiBold" FontSize="14" />
                     </Border>
                 </Grid>

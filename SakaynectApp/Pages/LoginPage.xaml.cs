@@ -17,6 +17,7 @@ public partial class LoginPage : ContentPage
             entry.Focused += (_, _) => { box.Stroke = Color.FromArgb("#1733C9"); box.BackgroundColor = Colors.White; Watch(entry); };
             entry.Unfocused += (_, _) => { box.Stroke = Color.FromArgb("#DDE2EE"); box.BackgroundColor = Color.FromArgb("#F3F5FA"); Watch(null); };
         }
+        Mascot.Role = _driver ? "driver" : "commuter";
         Refresh();
         Say(_driver ? "Byahe na!" : "Saan tayo?");
         ShowNotice(notice);
@@ -106,7 +107,7 @@ public partial class LoginPage : ContentPage
         _driver = driver;
         Refresh();
         Say(driver ? "Byahe na!" : "Saan tayo?");
-        _ = Mascot.HopAsync();
+        _ = Mascot.BecomeAsync(driver ? "driver" : "commuter");
         if (DriverGroup.IsVisible) DriverGroup.Enter(0, 24);
         await LoadTerminalsAsync();
     }

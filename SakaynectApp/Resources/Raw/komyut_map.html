@@ -34,8 +34,20 @@
   .v .p { display: none; position: absolute; right: 12%; top: 12%; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 11px/17px Barlow, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
   .v.PARKED .p { display: block; }
 
+  /* a crowd: two vehicles, one behind the other, and how many there are */
+  .g .car { scale: .92; translate: 7% 5%; } .g .car + .car { scale: .92; translate: -13% -11%; }
+  .g .n { position: absolute; left: 58%; top: 2%; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px; background: var(--ink); color: #fff;
+    font-weight: 700; font-size: 15px; line-height: 26px; text-align: center; box-shadow: 0 0 0 2.5px #fff, 0 3px 9px rgba(14,21,51,.35); }
+
+  .h { width: 0; height: 0; } .h svg { position: absolute; left: -19px; top: -46px; width: 38px; height: 48px; filter: drop-shadow(0 3px 4px rgba(14,21,51,.35)); transform-origin: 50% 100%; }
+  .h .name { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); font-weight: 700; font-size: 12px; color: var(--ink); white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+  .jam { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink); font-weight: 700; font-size: 12px; line-height: 1; padding: 6px 9px; border-radius: 12px;
+    white-space: nowrap; box-shadow: 0 2px 8px rgba(14,21,51,.25); } .jam i { width: 9px; height: 9px; border-radius: 50%; }
+
+  .far .jam { display: none; }
   .f .face { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid var(--yellow); box-sizing: border-box;
     display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; box-shadow: 0 2px 5px rgba(14,21,51,.32); }
+  .f.riding .face, .f.riding .name { translate: 0 -38px; }
   .f .name { position: absolute; left: 50%; top: 35px; transform: translateX(-50%); color: var(--ink); font-weight: 700; font-size: 11px; white-space: nowrap;
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 
@@ -59,6 +71,8 @@
 <div id="map"></div><div id="error">Map tiles can't load. Check your connection.</div>
 <script>
 const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.600" fill="#fff"/><path fill="#fff" d="M5.500 20c0-4 2.800-6.500 6.500-6.500s6.500 2.500 6.500 6.500z"/></svg>';
+const PIN = '<svg viewBox="0 0 38 48"><path d="M19 46C16 35 3 31 3 18a16 16 0 0 1 32 0c0 13-13 17-16 28z" fill="#E8442E" stroke="#0E1533" stroke-width="3.500" stroke-linejoin="round"/><circle cx="19" cy="18" r="6" fill="#fff" stroke="#0E1533" stroke-width="3"/></svg>';
+const PACE = { SMOOTH: 'Clear', MODERATE: 'Slow', HEAVY: 'Heavy', SEVERE: 'Jammed' }, WORST = ['UNKNOWN', 'SMOOTH', 'MODERATE', 'HEAVY', 'SEVERE'];
 const LEVELS = { SMOOTH: '#1E9E5A', MODERATE: '#F2C200', HEAVY: '#F07C12', SEVERE: '#D42A2A', UNKNOWN: '#9AA3B8' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -68,9 +82,13 @@ map.attributionControl.setPrefix(false);
 const tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
   { maxZoom: 19, maxNativeZoom: 17, attribution: 'Esri, OpenStreetMap contributors' }).addTo(map);
 // vehicles grow with the map: small enough to read a whole city, big enough to recognise on your street
-const sizeAt = z => Math.round(Math.max(40, Math.min(124, 40 * Math.pow(1.21, z - 12))));
-const resize = () => document.getElementById('map').style.setProperty('--s', sizeAt(map.getZoom()) + 'px');
-map.on('zoomend', resize); resize();
+const sizeAt = z => Math.round(Math.max(40, Math.min(104, 40 * Math.pow(1.21, z - 12))));
+const resize = () => {
+  const el = document.getElementById('map');
+  el.style.setProperty('--s', sizeAt(map.getZoom()) + 'px');
+  el.classList.toggle('far', map.getZoom() < 13);   // no room for traffic labels when a whole province is showing
+};
+map.on('zoomend', () => { resize(); crowd(); }); resize();
 let tileErrors = 0;
 tiles.on('tileerror', () => { if (++tileErrors > 3) document.getElementById('error').style.display = 'block'; });
 tiles.on('tileload', () => { tileErrors = 0; document.getElementById('error').style.display = 'none'; });
@@ -122,7 +140,7 @@ function animate(now) {
 const FACES = 48;
 function face(m) {
   const i = ((Math.round(m.angle / 360 * FACES) % FACES) + FACES) % FACES;
-  if (i !== m.face) { m.face = i; m.el.querySelector('.car').style.backgroundPosition = `${i % 12 / 11 * 100}% ${Math.floor(i / 12) / 3 * 100}%`; }
+  if (i !== m.face) { m.face = i; for (const c of m.el.querySelectorAll('.car')) c.style.backgroundPosition = `${i % 12 / 11 * 100}% ${Math.floor(i / 12) / 3 * 100}%`; }
 }
 function center(at, smooth, zoom) {
   const z = zoom || map.getZoom(), p = map.project(at, z).add([0, bottomPad / 2]);
@@ -160,12 +178,57 @@ function dress(key) {
   if (key === selected) cls += ' sel';
   if (m.v) {
     const hidden = (filter !== 'ALL' && m.v.type !== filter) || (routeFilter && m.v.route !== routeFilter);
-    m.marker.getElement().style.display = hidden && key !== selected ? 'none' : '';
-    if (selected && selected[0] === 'v' && key !== selected) cls += ' dim';
+    m.hidden = hidden;
+    m.marker.getElement().style.display = (hidden || m.crowd) && key !== selected ? 'none' : '';
   }
+  if ((m.v || key[0] === 'g') && selected && selected[0] === 'v' && key !== selected) cls += ' dim';
   if (m.el.className !== cls) m.el.className = cls;
 }
-const redress = () => Object.keys(marks).forEach(dress);
+const redress = () => { Object.keys(marks).forEach(dress); crowd(); };
+
+// ---- crowds: three or more vehicles on top of each other become one marker with a count ----
+function crowd() {
+  // fully zoomed in, only vehicles that really touch are grouped
+  const near = sizeAt(map.getZoom()) * (map.getZoom() >= 19 ? .36 : .52), free = [], groups = {};
+  for (const k in marks) {
+    const m = marks[k];
+    if (m.v && !m.hidden && k !== selected && k !== follow) free.push({ k, m, was: m.crowd, p: map.latLngToLayerPoint([m.v.lat, m.v.lng]) });
+    else if (m.v && m.crowd) { m.crowd = null; dress(k); }
+  }
+  // yesterday's leaders go first and hold their members a little tighter, so groups do not flicker
+  free.sort((a, b) => (b.was === b.k) - (a.was === a.k) || (a.k < b.k ? -1 : 1));
+  const taken = new Set();
+  for (const a of free) {
+    if (taken.has(a.k)) continue;
+    const all = free.filter(b => !taken.has(b.k) && a.p.distanceTo(b.p) <= near * (b.was === a.k ? 1.35 : 1));
+    if (all.length < 3) continue;
+    all.forEach(b => taken.add(b.k));
+    groups[a.k] = all;
+  }
+  for (const f of free) {
+    const lead = Object.keys(groups).find(g => groups[g].includes(f)) || null;
+    if (f.m.crowd !== lead) { f.m.crowd = lead; dress(f.k); }
+  }
+  for (const k in marks) if (k[0] === 'g' && !groups[k.slice(2)]) drop(k);
+  for (const lead in groups) {
+    const all = groups[lead], key = 'g:' + lead, isNew = !marks[key];
+    const count = {}; all.forEach(a => count[a.m.v.type] = (count[a.m.v.type] || 0) + 1);
+    const type = Object.keys(count).sort((x, y) => count[y] - count[x])[0], mean = f => all.reduce((s, a) => s + a.m.v[f], 0) / all.length;
+    const old = marks[key]?.html, html = `<div class="car"></div><div class="car"></div><div class="n">${all.length}</div>`;
+    const m = put(key, mean('lat'), mean('lng'), `v g ${type}`, html, 400);
+    m.plates = all.map(a => a.m.v.plate);
+    m.angle = marks[lead].angle ?? 90; if (old !== html) m.face = null; face(m);
+    if (isNew) {
+      m.marker.off('click');
+      m.marker.on('click', () => {
+        follow = null; select(null);
+        const b = L.latLngBounds(m.plates.map(p => marks['v:' + p]).filter(Boolean).map(x => x.marker.getLatLng()));
+        tell('group', { plates: m.plates.join('|') });
+        map.fitBounds(b, { maxZoom: 19, paddingTopLeft: [50, 130], paddingBottomRight: [50, Math.max(bottomPad, map.getSize().y * .46)] });
+      });
+    }
+  }
+}
 
 function vehicles(list, gone) {
   for (const v of list || []) {
@@ -178,13 +241,14 @@ function vehicles(list, gone) {
     else if (v.heading != null) { m.turn = m.angle + ((v.heading - m.angle) % 360 + 540) % 360 - 180; if (!raf) raf = requestAnimationFrame(animate); }
   }
   for (const p of gone || []) drop('v:' + p);
+  crowd();
 }
 function sync(prefix, items, draw) {
   const keep = new Set(items.map(i => prefix + i.id));
   Object.keys(marks).forEach(k => { if (k.startsWith(prefix) && !keep.has(k)) drop(k); });
   items.forEach(draw);
 }
-const friends = list => sync('f:', list || [], f => put('f:' + f.id, f.lat, f.lng, 'f',
+const friends = list => sync('f:', list || [], f => put('f:' + f.id, f.lat, f.lng, f.plate ? 'f riding' : 'f',
   `<div class="face">${esc(f.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</div><div class="name">${esc(f.name.split(' ')[0])}</div>`, 600));
 const commuters = list => sync('c:', list || [], c => put('c:' + c.id, c.lat, c.lng, 'c', `<div class="area">${PERSON}</div>`, 500));
 
@@ -194,7 +258,7 @@ function frame(f) {
   if (f.friends) friends(f.friends);
   if (f.commuters) commuters(f.commuters);
 }
-function clearLive() { Object.keys(marks).forEach(k => { if (k !== 'me') drop(k); }); }
+function clearLive() { Object.keys(marks).forEach(k => { if (k !== 'me' && k !== 'here') drop(k); }); }
 
 // someone far from Lipa still starts on the area Komyut covers
 const inService = (lat, lng) => L.latLng(13.947, 121.156).distanceTo([lat, lng]) < 20000;
@@ -203,20 +267,28 @@ function me(lat, lng, accuracy) {
   put('me', lat, lng, 'me', '<b></b>', 700);
   marks.me.marker.off('click');
   marks.me.el.style.pointerEvents = 'none';
-  if (first && inService(lat, lng)) center([lat, lng], false, 15);
+  if (first && !marks.here && inService(lat, lng)) center([lat, lng], false, 15);
 }
-function locate() { if (marks.me) { follow = null; center(marks.me.marker.getLatLng(), true, Math.max(15, map.getZoom())); } }
+function here(lat, lng, name) {
+  drop('here');
+  if (lat == null) return;
+  put('here', lat, lng, 'h', PIN + `<div class="name">${esc(name)}</div>`, 650);
+  marks.here.marker.off('click'); marks.here.el.style.pointerEvents = 'none';
+  follow = null; center([lat, lng], true, 15.5);
+}
+function locate() { const at = marks.here || marks.me; if (at) { follow = null; center(at.marker.getLatLng(), true, Math.max(15, map.getZoom())); } }
 function select(key) { selected = key || null; redress(); if (key && marks[key]) center(marks[key].marker.getLatLng(), true); }
 function followKey(key) { follow = key || null; if (key && marks[key]) center(marks[key].marker.getLatLng(), true, Math.max(17, map.getZoom())); }
 function setFilter(type, route) { filter = type; routeFilter = route; redress(); }
 function setPad(px) { bottomPad = px; }
 function zoom(d) { map.setZoom(Math.round(map.getZoom()) + d); }
 
-function route(r) {
+function route(r, fit) {
   routeLayer.clearLayers();
   if (!r) return;
   L.polyline(r.path, { pane: 'route', color: '#fff', weight: 9, interactive: false }).addTo(routeLayer);
   const line = L.polyline(r.path, { pane: 'route', color: '#1733C9', weight: 5.5, interactive: false }).addTo(routeLayer).getElement();
+  if (fit) map.fitBounds(L.polyline(r.path).getBounds(), { paddingTopLeft: [30, 130], paddingBottomRight: [30, bottomPad + 30] });
   if (line) {   // the route draws itself once, then becomes a plain line so zooming stays correct
     line.style.setProperty('--len', line.getTotalLength()); line.classList.add('draw');
     setTimeout(() => line.classList.remove('draw'), 950);
@@ -227,10 +299,20 @@ function route(r) {
 function traffic(list) {
   trafficLayer.clearLayers();
   // solid = measured now, dashed = typical for this hour or unknown
-  (list || []).forEach(c => {
+  const worstLast = [...(list || [])].sort((a, b) => WORST.indexOf(a.level) - WORST.indexOf(b.level));
+  worstLast.forEach(c => {
     L.polyline(c.path, { pane: 'traffic', color: '#fff', weight: 11, opacity: .8, interactive: false }).addTo(trafficLayer);
     L.polyline(c.path, { pane: 'traffic', color: LEVELS[c.level] || LEVELS.UNKNOWN, weight: 7, opacity: .85, interactive: false,
       dashArray: c.source === 'LIVE' ? null : '3 11' }).addTo(trafficLayer);
+  });
+  // labels sit near the middle of town but never on top of each other
+  const placed = [], town = L.latLng(13.947, 121.156);
+  worstLast.filter(c => PACE[c.level]).reverse().forEach(c => {
+    const spots = c.path.filter((_, i) => i % 8 === 0).map(q => L.latLng(q)).sort((a, b) => town.distanceTo(a) - town.distanceTo(b));
+    const at = spots.find(q => placed.every(o => o.distanceTo(q) > 1300)) || spots[0];
+    placed.push(at);
+    L.marker(at, { interactive: false, keyboard: false, zIndexOffset: 100, icon: L.divIcon({ className: '', iconSize: [0, 0],
+      html: `<div class="jam"><i style="background:${LEVELS[c.level]}"></i>${c.source === 'LIVE' ? '' : 'Usually '}${c.source === 'LIVE' ? PACE[c.level] : PACE[c.level].toLowerCase()}, ${c.kph} km/h</div>` }) }).addTo(trafficLayer);
   });
 }
 function goTo(lat, lng, z) { follow = null; center([lat, lng], true, z || 16); }

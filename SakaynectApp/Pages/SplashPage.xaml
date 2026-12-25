@@ -4,7 +4,7 @@
              xmlns:c="clr-namespace:SakaynectApp.Controls"
              x:Class="SakaynectApp.Pages.SplashPage"
              BackgroundColor="{StaticResource Yellow}">
-    <Grid SemanticProperties.Description="Komyut">
+    <Grid IsClippedToBounds="True" SemanticProperties.Description="Komyut">
         <c:LogoStage x:Name="Logo" HorizontalOptions="Center" VerticalOptions="Center" />
     </Grid>
 </ContentPage>
