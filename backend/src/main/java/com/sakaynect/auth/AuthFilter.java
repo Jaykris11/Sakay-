@@ -15,7 +15,7 @@ import java.util.Set;
 public class AuthFilter extends OncePerRequestFilter {
 
     public static final String ACCOUNT = "account";
-    private static final Set<String> PUBLIC = Set.of("/api/health", "/api/auth/login", "/api/auth/register", "/api/terminals");
+    private static final Set<String> PUBLIC = Set.of("/api/health", "/api/auth/login", "/api/auth/register", "/api/terminals", "/api/routes");
 
     private final SessionService sessions;
 

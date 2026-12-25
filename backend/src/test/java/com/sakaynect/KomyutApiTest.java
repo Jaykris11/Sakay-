@@ -96,13 +96,26 @@ class KomyutApiTest {
 
     @Test
     void everythingPrivateNeedsASession() {
-        for (String path : new String[] { "/api/me", "/api/friends", "/api/routes", "/api/traffic", "/api/vehicles/JEP-301/eta?lat=1&lng=1" }) {
+        for (String path : new String[] { "/api/me", "/api/friends", "/api/traffic", "/api/vehicles/JEP-301/eta?lat=1&lng=1" }) {
             assertEquals(401, call(HttpMethod.GET, path, null, null).getStatusCode().value(), path);
             assertEquals(401, call(HttpMethod.GET, path, "made-up", null).getStatusCode().value(), path);
         }
         assertThrows(CompletionException.class, () -> new Live("made-up"));
         assertEquals(200, call(HttpMethod.GET, "/api/terminals", null, null).getStatusCode().value());
         assertEquals(404, call(HttpMethod.GET, "/api/transit/state", register("old@t.ph", "COMMUTER", ""), null).getStatusCode().value());
+    }
+
+    @Test
+    void theWebsiteCanReadOnlyPublicData() {
+        assertEquals("OK", http.getForObject("/health", String.class));
+        HttpHeaders ours = new HttpHeaders(), other = new HttpHeaders();
+        ours.setOrigin("https://komyutlipa.vercel.app");
+        other.setOrigin("https://example.com");
+        var routes = http.exchange("/api/routes", HttpMethod.GET, new HttpEntity<>(ours), JsonNode.class);
+        assertEquals("https://komyutlipa.vercel.app", routes.getHeaders().getAccessControlAllowOrigin());
+        assertEquals(6, routes.getBody().size());
+        assertEquals(403, http.exchange("/api/routes", HttpMethod.GET, new HttpEntity<>(other), String.class).getStatusCode().value());
+        assertNull(http.exchange("/api/me", HttpMethod.GET, new HttpEntity<>(ours), String.class).getHeaders().getAccessControlAllowOrigin());
     }
 
     @Test

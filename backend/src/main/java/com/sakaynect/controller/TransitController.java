@@ -41,6 +41,7 @@ public class TransitController {
     @GetMapping("/terminals")
     public List<Toda> terminals() { return todas.findAll(); }
 
+    /** Public so the web app can save it for offline use. Roads and stops only, never people or vehicles. */
     @GetMapping("/routes")
     public List<Route> routes() {
         List<RouteStop> all = stops.findAll();

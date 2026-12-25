@@ -1,0 +1,24 @@
+# Render Blueprint. To upgrade: change plan to "starter" (always on), or raise JAVA_OPTS with a bigger plan.
+services:
+  - type: web
+    name: komyut-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: komyut-rebuild
+    rootDir: backend
+    healthCheckPath: /health
+    numInstances: 1   # live positions are kept in this one process
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false   # Render asks for these, they are never in GitHub
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "5"
+      - key: KOMYUT_WEB_ORIGINS
+        value: https://komyutlipa.vercel.app
+      - key: SERVER_FORWARD_HEADERS_STRATEGY
+        value: native

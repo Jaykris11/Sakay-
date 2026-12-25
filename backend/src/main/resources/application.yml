@@ -1,6 +1,9 @@
 # Non-secret defaults. Credentials go in application.properties (git-ignored) or environment variables,
 # both of which override this file.
+komyut:
+  web-origins: ${KOMYUT_WEB_ORIGINS:https://komyutlipa.vercel.app}   # websites allowed to read routes and terminals, comma separated
 server:
+  address: 0.0.0.0
   port: ${PORT:8082}
   shutdown: graceful
   error:

@@ -13,3 +13,8 @@ SakaynectApp/obj/
 .vs/
 *.user
 /bin/
+
+# Environment files and web packages
+.env
+.env.*
+node_modules/

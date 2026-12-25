@@ -25,6 +25,16 @@ Migration 001 also enables row level security, so Supabase's public REST API can
 | `PORT` | no | default 8082 |
 | `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` | no | default 10; keep it under your Supabase pooler limit |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | behind a proxy | set to `native`, so login limits see real client addresses |
+| `KOMYUT_WEB_ORIGINS` | no | websites allowed to read routes and terminals, comma separated; default `https://komyutlipa.vercel.app` |
+| `JAVA_OPTS` | no | container only; default fits 512 MB |
+
+### Free start on Render
+
+1. Render: **New > Blueprint**, choose this repository and the `komyut-rebuild` branch. It reads `render.yaml` and asks for the three database values.
+2. Open `https://YOUR-SERVER/health`. It should say `OK`.
+3. Vercel, waitlist project: set `KOMYUT_API_URL` to `https://YOUR-SERVER` and redeploy. Moving to a paid server later is this one change (plus a new build of the phone apps, which have their own `KomyutApiUrl`).
+
+The free plan sleeps after 15 minutes without traffic, wakes slowly, and Render says not to use it for production. Use it for testing. Upgrade by changing `plan: free` in `render.yaml`.
 
 A build made on a computer that has `application.properties` contains it. Build release jars from a clean checkout or CI.
 
