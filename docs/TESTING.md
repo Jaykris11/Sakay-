@@ -9,8 +9,9 @@ Tests run against a temporary PostgreSQL built from the files in `sql/`, never y
 Checked by hand on 25 December 2026 against the load test server. There are no automated UI tests.
 
 - **Windows:** sign-in, map, traffic, vehicle details, follow, search, friends, sharing, driver screens, lost connection.
-- **Android 16 emulator, Release build:** sign-in, location permission, vehicle list and details, dragging the sheet, friends, profile, a driver staying live in the background, going offline, app icon.
-- **Not checked:** a physical phone, battery use, real GPS on the road, older Android versions, a screen reader. The emulator ran short of memory and showed "Komyut isn't responding" once while starting, so watch for that on a real phone.
+- **Windows, after the Jepoy redesign:** intro, login, registration form, zoom, demo drivers on the map, pop-ups, driver requests, live approval, repeated sign-out.
+- **Android 16 emulator, Release build, before the redesign:** sign-in, location permission, vehicle list and details, dragging the sheet, friends, profile, a driver staying live in the background, going offline, app icon.
+- **Not checked:** the redesigned screens on Android (they build but were not run), a physical phone, battery use, real GPS on the road, older Android versions, a screen reader. The emulator ran short of memory and showed "Komyut isn't responding" once while starting, so watch for that on a real phone.
 
 ## Load test
 
@@ -37,3 +38,19 @@ Measured 25 December 2026 on one 12-thread Windows laptop that ran the backend (
 Most of the delay is the 2 s broadcast interval, which is deliberate: it merges updates and saves battery and data.
 
 **What this does not show.** There was no internet or mobile network in between, and the database was local. A hosted server with Supabase adds round-trip time to API calls and sign-in, and its pooler limit caps parallel queries. The runs were short, so they say nothing about slow leaks. Repeat the test against a staging deployment before promising 1,000 users in production.
+
+## Demo accounts
+
+Run `sql/demo_accounts.sql` in Supabase. Every password is `KomyutDemo5`.
+
+| Account | Role | Vehicle |
+|---|---|---|
+| `driver1@demo.komyut` | Driver | Jeepney DEMO 101, SM City Lipa to Robinsons |
+| `driver2@demo.komyut` | Driver | Jeepney DEMO 102, Public Market to Tambo Exit |
+| `driver3@demo.komyut` | Driver | Tricycle DEMO 103, SM City Lipa to Sabang |
+| `driver4@demo.komyut` | Driver | Tricycle DEMO 104, Public Market to DLSL |
+| `driver5@demo.komyut` | Driver | Bus DEMO 105, SM Lipa to STAR Tollway |
+| `commuter1@demo.komyut`, `commuter2@demo.komyut` | Commuters, already friends | |
+
+With the backend running, double-click `tools/demo-drivers.cmd` (needs Node 22+). It signs in as the five drivers and moves them along their real routes until you close it. Log in to the app as a commuter to watch.
+Don't use a driver in the app while the script is driving the same one: both would report a position. Demo vehicles show on the map but are never saved into traffic history.

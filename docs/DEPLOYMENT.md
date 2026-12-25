@@ -4,12 +4,12 @@
 
 Take a backup first (Supabase: Database > Backups). Then, in the SQL Editor:
 
-- Existing Sakay database: run `sql/migrations/001_komyut.sql`. It adds columns, tables and indexes and removes nothing. `rentals` and `vehicle_reviews` stay but are unused.
-- New database: run `sql/schema.sql`, then the migration.
+- Existing Sakay database: run `sql/migrations/001_komyut.sql`, then `002_driver_approval.sql`. They add columns, tables and indexes and remove nothing. `rentals` and `vehicle_reviews` stay but are unused.
+- New database: run `sql/schema.sql`, then the migrations.
 
-Run it before starting the new backend, which checks the schema at startup. Never run `sql/demo_data.sql` in production. If the old Sakay sample accounts (`@sakay.ph`, password `password123`) exist, delete them or change their passwords.
+Run them before starting the new backend, which checks the schema at startup. Never leave `sql/demo_data.sql` or `sql/demo_accounts.sql` accounts in production: their passwords are public. The removal commands are at the top of `demo_accounts.sql`. If the old Sakay sample accounts (`@sakay.ph`, password `password123`) exist, delete them or change their passwords.
 
-The migration also enables row level security, so Supabase's public REST API cannot read these tables. The backend is unaffected because it connects as their owner.
+Migration 001 also enables row level security, so Supabase's public REST API cannot read these tables. The backend is unaffected because it connects as their owner.
 
 ## 2. Backend
 
@@ -32,12 +32,15 @@ The host must provide HTTPS, allow WebSocket on `/ws/live` with an idle timeout 
 
 ## 3. Approving drivers
 
-New drivers cannot go live or see commuters until someone checks them:
+New drivers can use the map but cannot go live until an administrator approves them.
 
-    SELECT full_name, email, vehicle_plate, toda_name FROM users WHERE role = 'DRIVER' AND NOT driver_verified;
-    UPDATE users SET driver_verified = TRUE WHERE email = '...';
+1. Make your own account an administrator, once, in the Supabase SQL Editor. The app has no way to do this:
 
-The driver sees the change the next time they open the app.
+       UPDATE users SET is_admin = TRUE WHERE email = '...';
+
+2. In the app, open **Profile**, then **Driver requests**. Approve or decline there, or remove an approval later, which takes the vehicle off the map at once.
+
+The driver's app picks up the decision within seconds if it is open. The server checks the administrator flag in the database on every request.
 
 ## 4. Apps
 

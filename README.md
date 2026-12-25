@@ -21,8 +21,9 @@ Positions live in memory only. Location updates never write to the database.
 
 ## Run it locally
 
-1. New database: run `sql/schema.sql`, then `sql/migrations/001_komyut.sql`, and for sample accounts `sql/demo_data.sql`.
-   Existing Sakay database: run only `sql/migrations/001_komyut.sql`.
+1. New database: run `sql/schema.sql`, then everything in `sql/migrations/` in order.
+   Existing Sakay database: run only the migrations you haven't run yet.
+   To try it out with moving vehicles, add `sql/demo_accounts.sql` (see [docs/TESTING.md](docs/TESTING.md)).
 2. Copy `backend/src/main/resources/application-example.properties` to `application.properties` (git-ignored) and fill it in.
 3. `cd backend && ./mvnw spring-boot:run` (needs a JDK 17 or newer)
 4. Open `SakaynectApp/SakaynectApp.csproj` in Visual Studio and run it.
