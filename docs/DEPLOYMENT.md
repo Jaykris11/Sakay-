@@ -4,7 +4,7 @@
 
 Take a backup first (Supabase: Database > Backups). Then, in the SQL Editor:
 
-- Existing Sakay database: run `sql/migrations/001_komyut.sql`, then `002_driver_approval.sql`. They add columns, tables and indexes and remove nothing. `rentals` and `vehicle_reviews` stay but are unused.
+- Existing Sakay database: run `sql/migrations/001_komyut.sql`, then `002_driver_approval.sql` and `003_ibaan_route.sql`. They add columns, tables and indexes and remove nothing. `rentals` and `vehicle_reviews` stay but are unused.
 - New database: run `sql/schema.sql`, then the migrations.
 
 Run them before starting the new backend, which checks the schema at startup. Never leave `sql/demo_data.sql` or `sql/demo_accounts.sql` accounts in production: their passwords are public. The removal commands are at the top of `demo_accounts.sql`. If the old Sakay sample accounts (`@sakay.ph`, password `password123`) exist, delete them or change their passwords.

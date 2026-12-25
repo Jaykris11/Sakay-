@@ -9,7 +9,7 @@ Tests run against a temporary PostgreSQL built from the files in `sql/`, never y
 Checked by hand on 25 December 2026 against the load test server. There are no automated UI tests.
 
 - **Windows:** sign-in, map, traffic, vehicle details, follow, search, friends, sharing, driver screens, lost connection.
-- **Windows, after the Jepoy redesign:** intro, login, registration form, zoom, demo drivers on the map, pop-ups, driver requests, live approval, repeated sign-out.
+- **Windows, after the Jepoy redesign:** intro, login, registration form, zoom, pop-ups, driver requests, live approval, repeated sign-out, and the full demo: tracking, crowds, traffic, friends, choosing a starting place, the Ibaan route, a driver going live.
 - **Android 16 emulator, Release build, before the redesign:** sign-in, location permission, vehicle list and details, dragging the sheet, friends, profile, a driver staying live in the background, going offline, app icon.
 - **Not checked:** the redesigned screens on Android (they build but were not run), a physical phone, battery use, real GPS on the road, older Android versions, a screen reader. The emulator ran short of memory and showed "Komyut isn't responding" once while starting, so watch for that on a real phone.
 
@@ -39,18 +39,18 @@ Most of the delay is the 2 s broadcast interval, which is deliberate: it merges 
 
 **What this does not show.** There was no internet or mobile network in between, and the database was local. A hosted server with Supabase adds round-trip time to API calls and sign-in, and its pooler limit caps parallel queries. The runs were short, so they say nothing about slow leaks. Repeat the test against a staging deployment before promising 1,000 users in production.
 
-## Demo accounts
+## Full demo
 
-Run `sql/demo_accounts.sql` in Supabase. Every password is `KomyutDemo5`.
+1. In Supabase run `sql/migrations/003_ibaan_route.sql`, then `sql/demo_accounts.sql` (both can be run again safely).
+2. Restart the backend, then double-click `tools/demo.cmd` (needs Node 22+). Leave its window open; it says what is happening.
+3. Log in to the app. Every password is `KomyutDemo5`.
 
-| Account | Role | Vehicle |
-|---|---|---|
-| `driver1@demo.komyut` | Driver | Jeepney DEMO 101, SM City Lipa to Robinsons |
-| `driver2@demo.komyut` | Driver | Jeepney DEMO 102, Public Market to Tambo Exit |
-| `driver3@demo.komyut` | Driver | Tricycle DEMO 103, SM City Lipa to Sabang |
-| `driver4@demo.komyut` | Driver | Tricycle DEMO 104, Public Market to DLSL |
-| `driver5@demo.komyut` | Driver | Bus DEMO 105, SM Lipa to STAR Tollway |
-| `commuter1@demo.komyut`, `commuter2@demo.komyut` | Commuters, already friends | |
+| Log in as | To see |
+|---|---|
+| `commuter1@demo.komyut` (commuter) | Everything: 19 moving vehicles, live traffic, a crowd of 10 jeepneys, three friends on the move, a friend request |
+| `mydriver@demo.komyut` (driver) | The driver side. The script never touches this account. Nearby commuters appear only if this device's real location is within 1 km of them |
+| `waiting@demo.komyut` (driver) | A driver waiting for approval, to try with an administrator account |
 
-With the backend running, double-click `tools/demo-drivers.cmd` (needs Node 22+). It signs in as the five drivers and moves them along their real routes until you close it. Log in to the app as a commuter to watch.
-Don't use a driver in the app while the script is driving the same one: both would report a position. Demo vehicles show on the map but are never saved into traffic history.
+The other accounts (`driver1` to `driver19`, `commuter2` to `commuter5`) are the cast. Don't log in as them while the script runs: both would report a position.
+
+The cast signs in and reports positions the way phones do, so this tests the real system. Speeds are chosen so Ayala Hwy is heavy or jammed, JP Laurel Hwy slow, and Tambo and Ibaan clear; the backend measures them itself after about 30 seconds. Demo vehicles are never saved into traffic history.
