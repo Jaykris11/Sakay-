@@ -14,7 +14,7 @@ public static class MauiProgram
             f.AddFont("Barlow-SemiBold.ttf", "SemiBold");
             f.AddFont("Barlow-Bold.ttf", "Bold");
             f.AddFont("BarlowCondensed-SemiBold.ttf", "Sign");
-            f.AddFont("TitanOne-Regular.ttf", "Display");
+            f.AddFont("Gabarito-ExtraBold.ttf", "Display");
         });
 
         // the design draws its own field borders

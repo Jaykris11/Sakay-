@@ -1,30 +1,16 @@
 """Generates every flat Komyut asset: logo, Jepoy the mascot, scenes, icons and the app icon.
 The 3D vehicles come from render_vehicles.mjs.
-Run: python brand/tools/build_brand.py   (needs: pip install fonttools)"""
+Run: python brand/tools/build_brand.py   (needs: pip install shapely)"""
 import math
 from pathlib import Path
-from fontTools.ttLib import TTFont
-from fontTools.pens.basePen import decomposeQuadraticSegment
-from fontTools.pens.recordingPen import RecordingPen
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
+from shapely import affinity
+from shapely.geometry import LineString, Point, box
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "SakaynectApp/Resources"
-BLUE, INK, YELLOW, WHITE, CREAM = "#1733C9", "#0E1533", "#FFC61A", "#FFFFFF", "#FFF6E3"
-SKY, PLUM, RED, LID, GREY = "#DCE4FF", "#C01F6E", "#E8442E", "#4C68F2", "#8A94AD"
-TITAN, SIGN = TTFont(APP / "Fonts/TitanOne-Regular.ttf"), TTFont(APP / "Fonts/BarlowCondensed-ExtraBold.ttf")
-
-
-def outline(s, x, y, size, font=TITAN):
-    """Text as one path, so it renders the same everywhere. Returns (d, width)."""
-    k, glyphs, cmap, out, cx = size / font["head"].unitsPerEm, font.getGlyphSet(), font.getBestCmap(), [], x
-    for ch in s:
-        pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
-        glyphs[cmap[ord(ch)]].draw(TransformPen(pen, (k, 0, 0, -k, cx, y)))
-        out.append(pen.getCommands())
-        cx += glyphs[cmap[ord(ch)]].width * k
-    return "".join(out), cx - x
+BLUE, INK, YELLOW, WHITE = "#1733C9", "#0E1533", "#FFC61A", "#FFFFFF"
+SKY, RED, GREY = "#E3E9FF", "#E8442E", "#B9C2DB"
 
 
 def p(d, fill="none", w=0, stroke=INK, extra=""):
@@ -32,14 +18,12 @@ def p(d, fill="none", w=0, stroke=INK, extra=""):
     return f'<path d="{d}" fill="{fill}"{line}{extra}/>'
 
 
-def rect(x, y, w, h, r, fill, line=0, stroke=INK):
-    s = f' stroke="{stroke}" stroke-width="{line}"' if line else ""
-    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}"{s}/>'
+def rect(x, y, w, h, r, fill):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}"/>'
 
 
-def dot(x, y, r, fill, line=0, ry=None):
-    s = f' stroke="{INK}" stroke-width="{line}"' if line else ""
-    return f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{ry or r}" fill="{fill}"{s}/>'
+def dot(x, y, r, fill):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}"/>'
 
 
 def g(inner, x=0, y=0, k=1.0, turn=0, cx=0, cy=0):
@@ -51,244 +35,143 @@ def svg(w, h, *parts):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{"".join(parts)}</svg>\n'
 
 
-# ------------------------------------------------------------------ Jepoy, on a 300 x 290 canvas
-# Two versions of one character: the commuter (blue, headphones, phone) and the driver (red, cap, moustache, towel).
+# ------------------------------------------------------------------ shapes built from strokes, then every corner softened
+def stroke(points, w):
+    return LineString(points).buffer(w / 2, cap_style="flat", join_style="round", quad_segs=32)
+
+
+def arc(cx, cy, r, a, b, n=48):
+    return [(cx + r * math.cos(math.radians(a + (b - a) * i / n)), cy + r * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
+
+
+def soften(shape, r, inner=None):
+    inner = r if inner is None else inner
+    return shape.buffer(-r, quad_segs=24).buffer(r + inner, quad_segs=24).buffer(-inner, quad_segs=24)
+
+
+def path(shape):
+    d = ""
+    for poly in getattr(shape, "geoms", [shape]):
+        for ring in [poly.exterior, *poly.interiors]:
+            d += "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in ring.simplify(.03).coords[:-1]) + "Z"
+    return d
+
+
+# ------------------------------------------------------------------ logo: komyut in lowercase. The o is a wheel, and its hub is the blue "you are here" dot
+T, X = 28, 100            # stroke and x-height; the baseline is y = 0
+band = box(-50, -X, 300, 0)
+
+
+def letters():
+    h = T / 2
+    k = unary_union([box(0, -142, T, 0), stroke([(8, -28), (104, -124)], T).intersection(band), stroke([(32, -66), (92, 18)], T + 1).intersection(band)])
+    o = Point(56, -X / 2).buffer(56, quad_segs=64).difference(Point(56, -X / 2).buffer(31, quad_segs=64))
+    r = 29
+    hump = lambda x: stroke([(x, 0), *arc(x + r, -X + h + r, r, 180, 360), (x + 2 * r, 0)], T)
+    m = unary_union([box(0, -X, T, 0), box(0, -X, h + r, -X + T), hump(h), hump(h + 2 * r)])
+    y = unary_union([stroke([(4, -124), (62, 6)], T + 1).intersection(box(-50, -X, 300, -4)), stroke([(104, -124), (36, 60)], T + 1).intersection(box(-50, -X, 300, 40))])
+    r = 31
+    u = unary_union([stroke([(h, -X), (h, -h - r), *arc(h + r, -h - r, r, 180, 0), (h + 2 * r, -X)], T), box(2 * r, -X, 2 * r + T, 0), box(h + r, -T, 2 * r + T, 0)])
+    r = 24
+    t = unary_union([stroke([(h + 14, -134), (h + 14, -h - r), *arc(h + 14 + r, -h - r, r, 180, 90), (h + 14 + r + 17, -h)], T), box(0, -X, 72, -X + 25)])
+    return dict(k=k, o=o, m=m, y=y, u=u, t=t)
+
+
+GAPS = dict(k=0, o=2, m=13, y=7, u=6, t=9)      # optical spacing before each letter
+WORD, WORD_W, WORD_H, BASE = {}, 0, 200, 150
+_x = 8
+for _n, _s in letters().items():
+    _s = _s if _n == "o" else soften(_s, 5, 9 if _n in "ut" else 4)
+    _x += GAPS[_n] - _s.bounds[0]
+    WORD[_n] = affinity.translate(_s, _x, BASE)
+    _x += _s.bounds[2]
+WORD_W = math.ceil(_x + 8)
+HUB = (WORD["o"].centroid.x, WORD["o"].centroid.y)
+
+
+def wordmark(ink=INK, hub=BLUE):
+    return p("".join(path(s) for s in WORD.values()), ink) + dot(round(HUB[0], 2), round(HUB[1], 2), 16, hub)
+
+
+# ------------------------------------------------------------------ Jepoy, on a 300 x 290 canvas: a jeepney from the front, in flat shapes
+# The windshield is his eyes and the grille is his grin. Commuters get headphones; drivers get a red jeepney, a cap and a moustache.
 W, H = 300, 290
-DEEP, RUBY, CHROME, TONGUE, MOUTH = "#0F2391", "#B02A1B", "#C9D2EA", "#FF7D6B", "#3A0E1C"
-PAINT = {"": (BLUE, DEEP, LID), "commuter": (BLUE, DEEP, LID), "driver": (RED, RUBY, "#FF8A6E")}
-SHELL = "M66 158 C60 126 70 96 88 82 C116 68 184 68 212 82 C230 96 240 126 234 158 C254 168 260 204 246 222 C230 238 70 238 54 222 C40 204 46 168 66 158 Z"
-EYE_L = "M150 124 C150 152 137 168 118 168 C97 168 86 148 87 124 C88 100 101 84 121 84 C140 84 150 100 150 124 Z"
-EYE_R = "M150 124 C150 152 163 168 182 168 C203 168 214 148 213 124 C212 100 199 84 179 84 C160 84 150 100 150 124 Z"
+PAINT = {"": BLUE, "commuter": BLUE, "driver": RED}
+_shell = soften(unary_union([box(70, 56, 230, 220), box(50, 168, 250, 248)]), 30, 12)
+_grin = soften(unary_union([box(104, 184, 196, 200), Point(150, 186).buffer(46, quad_segs=48).intersection(box(100, 186, 200, 232))]), 7, 0)
+_teeth = _grin.difference(unary_union([box(x - 3.5, 170, x + 3.5, 240) for x in (127, 150, 173)]))
+
+
+def shell(role):
+    tyres = rect(72, 226, 40, 44, 13, INK) + rect(188, 226, 40, 44, 13, INK)
+    mirrors = "" if role == "commuter" else rect(38, 98, 20, 46, 10, INK) + rect(242, 98, 20, 46, 10, INK) + p("M50 124 H80 M250 124 H220", w=9)
+    roof = rect(56, 42, 188, 36, 18, INK)
+    eyes = dot(113, 122, 39, WHITE) + dot(187, 122, 39, WHITE)
+    return tyres + mirrors + p(path(_shell), PAINT[role]) + roof + eyes + dot(76, 204, 13, YELLOW) + dot(224, 204, 13, YELLOW) + p(path(_teeth), WHITE)
+
+
+def pupils(dx=0, dy=0):
+    return dot(119 + dx, 124 + dy, 18, INK) + dot(181 + dx, 124 + dy, 18, INK)
+
+
+def shut(role, happy=False):
+    """Eyelids in his own paint over the whites."""
+    lids = dot(113, 122, 42, PAINT[role]) + dot(187, 122, 42, PAINT[role])
+    return lids + p("M93 130 Q113 104 133 130 M167 130 Q187 104 207 130" if happy else "M93 122 Q113 140 133 122 M167 122 Q187 140 207 122", w=11, stroke=WHITE)
+
+
+def costume(role):
+    if role == "commuter":
+        return p("M50 122 V100 C50 4 250 4 250 100 V122", w=15, stroke=RED) + rect(32, 98, 36, 62, 17, RED) + rect(232, 98, 36, 62, 17, RED)
+    if role == "driver":
+        cap = p("M66 62 C66 4 234 4 234 62 Z", INK) + rect(44, 52, 212, 26, 13, INK) + dot(150, 38, 13, YELLOW)
+        return cap + p("M150 170 C138 156 112 158 106 172 C102 182 90 182 86 174 C86 200 134 204 150 186 C166 204 214 200 214 174 C210 182 198 182 194 172 C188 158 162 156 150 170 Z", INK)
+    return ""
 
 
 def mirrored(inner):
     return f'<g transform="translate({W} 0) scale(-1 1)">{inner}</g>'
 
 
-def clip(name, d, inner):
-    return f'<clipPath id="{name}"><path d="{d}"/></clipPath><g clip-path="url(#{name})">{inner}</g>'
+def arm(d, x, y, role="", hand=19):
+    return p(d, w=19, stroke=INK) + dot(x, y, hand, INK)
 
 
-def glove(kind="open"):
-    """Right hand, palm at 0,0, fingers up."""
-    if kind == "open":
-        return (p("M-15 10 C-20 0 -30 -4 -33 -12 C-35 -20 -26 -24 -20 -17 L-13 -10 C-17 -24 -21 -34 -14 -38 C-7 -41 -3 -31 -1 -22 C0 -34 1 -45 9 -45 C17 -45 15 -32 13 -22 C17 -32 22 -40 28 -36 C35 -31 27 -18 23 -9 C21 6 17 17 3 18 C-6 18 -12 16 -15 10 Z", WHITE, 6)
-                + p("M-4 6 C0 9 6 9 9 6", w=3.5) + p("M-14 15 C-6 22 9 23 17 15", w=8) + p("M-13 14 C-6 20 8 21 16 14", w=2.5, stroke=WHITE))
-    if kind == "thumb":
-        return (p("M-14 -2 C-15 -14 -10 -30 -2 -31 C6 -31 5 -20 4 -12 L17 -12 C25 -11 25 -2 20 0 C25 3 23 11 18 11 C20 16 16 21 10 20 L-6 20 C-13 19 -14 10 -14 -2 Z", WHITE, 6)
-                + p("M8 0 H19 M7 10 H17", w=3.5))
-    return p("M-17 2 C-19 -12 -10 -19 1 -19 C14 -19 20 -11 19 1 C18 14 10 20 0 20 C-10 20 -16 14 -17 2 Z", WHITE, 6) + p("M-7 -17 V-6 M2 -18 V-7 M11 -15 V-6", w=3.5)
-
-
-def arm(d, hand, x, y, turn=0, k=1.0, paint=INK):
-    return p(d, w=13) + g(hand, x, y, k, turn)
-
-
-def shell(role):
-    paint, dark, light = PAINT[role]
-    foot = p("M66 236 C66 228 116 228 118 238 L122 262 C122 276 62 276 60 262 Z", INK, 6) + p("M72 262 C80 267 102 267 110 262", w=5, stroke=GREY) + p("M76 246 V252 M91 246 V253 M106 246 V252", w=4, stroke=GREY)
-    ear = p("M70 124 C56 128 50 122 47 116", w=8) + p("M29 88 C38 82 50 86 52 98 L54 118 C54 128 38 130 33 121 C28 110 23 95 29 88 Z", CREAM, 6) + p("M37 95 C42 94 44 98 45 103", w=4, stroke=CHROME)
-    lamp = dot(72, 190, 21, CREAM, 6) + dot(72, 190, 13, YELLOW, 4) + dot(67, 185, 4.5, WHITE)
-    return "".join([
-        foot, mirrored(foot), ear, mirrored(ear),
-        p(SHELL, paint, 7),
-        clip("shell", SHELL, p("M214 60 C238 110 214 150 226 176 C236 206 200 226 40 222 L40 250 H270 V60 Z", dark) + p("M84 98 C76 112 73 128 75 144", w=8, stroke=light)),
-        p(SHELL, w=7),
-        # awning, striped like the front of every Lipa jeepney
-        p("M72 82 C66 60 92 44 150 44 C208 44 234 60 228 82 C226 92 214 92 206 88 C176 76 124 76 94 88 C86 92 74 92 72 82 Z", CREAM, 7),
-        clip("awning", "M72 82 C66 60 92 44 150 44 C208 44 234 60 228 82 C226 92 214 92 206 88 C176 76 124 76 94 88 C86 92 74 92 72 82 Z",
-             p("M98 40 L88 94 M126 40 L121 94 M174 40 L179 94 M202 40 L212 94", w=13, stroke=YELLOW if role == "driver" else RED)),
-        p("M72 82 C66 60 92 44 150 44 C208 44 234 60 228 82 C226 92 214 92 206 88 C176 76 124 76 94 88 C86 92 74 92 72 82 Z", w=7),
-        lamp, mirrored(lamp),
-        # the grille is his grin
-        p("M101 184 C122 194 178 194 199 184 C206 182 209 187 207 194 C201 219 178 230 150 230 C122 230 99 219 93 194 C91 187 94 182 101 184 Z", MOUTH, 6),
-        clip("mouth", "M101 184 C122 194 178 194 199 184 C206 182 209 187 207 194 C201 219 178 230 150 230 C122 230 99 219 93 194 C91 187 94 182 101 184 Z",
-             dot(154, 232, 32, TONGUE, 0, 15) + p("M88 178 C120 196 180 196 212 178 V198 C180 211 120 211 88 198 Z", WHITE, 4.5) + p("M113 180 V210 M132 184 V212 M150 184 V212 M168 184 V212 M187 180 V210", w=4)),
-        p("M101 184 C122 194 178 194 199 184 C206 182 209 187 207 194 C201 219 178 230 150 230 C122 230 99 219 93 194 C91 187 94 182 101 184 Z", w=6),
-        p("M56 230 C90 240 210 240 244 230 C254 228 258 242 248 247 C214 258 86 258 52 247 C42 242 46 228 56 230 Z", CHROME, 6) + p("M66 238 C96 245 160 246 190 243", w=4, stroke=WHITE),
-        p(EYE_L, WHITE, 6.5), p(EYE_R, WHITE, 6.5),
-    ])
-
-
-def nose(role):
-    return dot(150, 170, 13, CREAM if role == "driver" else YELLOW, 6, 10) + dot(146, 166, 3.4, WHITE)
-
-
-def pupils(dx=0, dy=0):
-    one = lambda x: dot(x + dx, 130 + dy, 15.5, INK, ry=20) + dot(x + 5 + dx, 121 + dy, 6.4, WHITE) + dot(x - 5 + dx, 139 + dy, 3.2, WHITE)
-    return one(127) + one(173)
-
-
-def shut(role, happy=False):
-    paint, _, light = PAINT[role]
-    lids = p(EYE_L, light, 6.5) + p(EYE_R, light, 6.5)
-    bend = "M97 136 C104 114 128 114 137 134 M163 134 C172 114 196 114 203 136" if happy else "M95 130 C104 144 128 144 138 132 M162 132 C172 144 196 144 205 130"
-    return lids + p(bend, w=7)
-
-
-def costume(role):
-    """What he wears, over the face."""
-    if role == "driver":
-        cap = (p("M88 66 C84 30 116 12 154 14 C192 16 214 36 212 66 C174 54 126 54 88 66 Z", BLUE, 7)
-               + p("M150 15 C146 26 145 40 146 56 M114 25 C106 36 102 48 102 60", w=4, stroke=DEEP) + p("M104 40 C108 32 114 27 121 25", w=6, stroke=LID)
-               + p("M86 62 C124 46 180 46 216 64 C246 74 256 86 246 92 C228 92 206 76 160 73 C126 71 104 76 90 76 C80 76 78 66 86 62 Z", DEEP, 7)
-               + p("M190 66 C208 69 224 76 236 83", w=4.5, stroke=LID)
-               + dot(152, 38, 14, YELLOW, 5) + p(f"M147 32 V45 M157 32 L148 39 L157 45", w=4) + dot(153, 13, 5, BLUE, 5))
-        tash = p("M150 178 C140 170 122 172 114 182 C106 190 96 188 92 182 C94 202 122 206 150 189 C178 206 206 202 208 182 C204 188 194 190 186 182 C178 172 160 170 150 178 Z", INK, 3)
-        towel = (p("M56 150 C62 142 82 144 86 154 L92 214 C93 222 60 226 58 216 Z", WHITE, 6) + p("M61 198 L90 194 M62 208 L91 204", w=4.5, stroke=RED) + p("M66 154 C66 168 68 180 69 188", w=3.5, stroke=CHROME))
-        return towel + tash + cap
-    if not role:
-        return ""
-    phones = (p("M50 110 C46 34 96 16 150 16 C204 16 254 34 250 110", w=17) + p("M50 110 C46 34 96 16 150 16 C204 16 254 34 250 110", w=6, stroke=YELLOW))
-    pad = p("M34 94 C30 84 58 78 62 92 L66 124 C66 138 40 140 37 126 Z", YELLOW, 6.5) + p("M46 96 C49 95 52 96 53 100 L55 116", w=4.5, stroke="#FFE58A")
-    return phones + pad + mirrored(pad)
-
-
-def phone():
-    return p("M-14 -34 L14 -38 C19 -38 21 -36 21 -32 L25 8 C25 13 23 15 19 15 L-9 18 C-14 18 -16 16 -16 12 L-20 -28 C-20 -32 -18 -34 -14 -34 Z", INK, 5) + p("M-12 -27 L14 -30 L18 6 L-8 9 Z", SKY) + p("M-4 -2 C2 -10 0 -16 8 -20", w=4, stroke=BLUE) + dot(8, -20, 4, RED)
-
-
-def wheel():
-    ring = '<ellipse cx="0" cy="0" rx="36" ry="34" fill="none" stroke="{}" stroke-width="{}"/>'
-    return ring.format(INK, 17) + ring.format("#6B3F22", 6) + p("M-32 -2 C-14 -8 14 -8 32 -2 M0 -4 V32", w=12) + p("M-32 -2 C-14 -8 14 -8 32 -2 M0 -4 V32", w=3, stroke=GREY) + dot(0, -4, 9, YELLOW, 5)
-
-
-HIP_L = arm("M54 196 C28 198 18 214 30 232", glove("fist"), 38, 238, -20, .86)
-ARMS = {"commuter": HIP_L + arm("M246 200 C264 208 276 218 272 230", phone() + g(glove("fist"), 2, 18, .82), 266, 212, 8, 1),
-        "driver": mirrored(arm("M54 198 C28 200 14 188 24 166", glove("thumb"), 28, 152, 0, .95)) + g(wheel(), 60, 244, .84, -8) + g(glove("fist"), 34, 222, .72, -30) + p("M54 198 C40 200 34 206 33 212", w=13)}
-ARM_L = {"commuter": HIP_L, "driver": g(wheel(), 60, 244, .84, -8) + p("M54 198 C40 200 34 206 33 212", w=13) + g(glove("fist"), 34, 222, .72, -30)}
-WAVE = arm("M246 196 C276 194 286 172 274 148", glove("open"), 262, 136, 6, .92)
-HANDS_OVER = arm("M54 200 C22 188 30 142 84 132", glove("open"), 104, 128, 62, 1.18) + mirrored(arm("M54 200 C22 188 30 142 84 132", glove("open"), 104, 128, 62, 1.18))
+HIP_L = arm("M58 216 C36 218 28 230 34 242", 36, 244)
+PHONE = g(rect(-19, -34, 38, 66, 9, INK) + rect(-13, -26, 26, 46, 4, YELLOW) + dot(0, -4, 6, BLUE), 268, 206, 1, 10)
+STEER = p("M56 214 m-34 0 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 M24 214 H88 M56 214 V246", w=11)
+ARMS = {"commuter": HIP_L + arm("M244 216 C258 218 266 226 266 232", 262, 236) + PHONE + dot(256, 226, 10, INK),
+        "driver": g(STEER, -4, 18, .94) + dot(24, 214, 17, INK) + arm("M244 216 C268 212 276 194 271 172", 270, 164) + rect(262, 130, 16, 34, 8, INK)}
+ARM_L = {"commuter": HIP_L, "driver": g(STEER, -4, 18, .94) + dot(24, 214, 17, INK)}
+OPEN = dot(0, 0, 17, INK) + rect(-17, -34, 9.5, 36, 4.7, INK) + rect(-4.7, -40, 9.5, 40, 4.7, INK) + rect(7.5, -34, 9.5, 36, 4.7, INK) + p("M-12 6 L-26 -6", w=10)
+WAVE = p("M244 214 C270 208 276 186 268 158", w=19) + g(OPEN, 266, 146, 1, 8)
+_over = p("M56 212 C22 200 22 160 74 146", w=19) + g(OPEN, 96, 136, 1.55, 48)
+HANDS_OVER = _over + mirrored(_over)
 
 
 def jepoy(role="commuter", look=(0, 0), closed=None, arms=None):
-    return shell(role) + (shut(role, closed == "happy") if closed else pupils(*look)) + nose(role) + costume(role) + (ARMS.get(role, "") if arms is None else arms)
-
-
-# ------------------------------------------------------------------ logo: the word is the jeepney
-WORD_W, WORD_H, BASE = 680, 268, 214
-WHEELS = (170, 487)
-
-
-def roofline(x):
-    """Top edge of the lettering: a domed roof, a raked windshield, then the hood."""
-    roof = 62 - 8 * math.sin(math.pi * min(1, max(0, x / 440)))
-    t = min(1, max(0, (x - 436) / 84))
-    return roof + (104 + 8 * max(0, (x - 520) / 100) - roof) * (t * t * (3 - 2 * t))
-
-
-def floorline(x):
-    """Bottom edge: flat, with an arch over each wheel."""
-    up = max((math.sqrt(max(0, 48 ** 2 - (x - w) ** 2)) for w in WHEELS), default=0)
-    return BASE - max(0, up - 8)
-
-
-def bent(ch, x0, width):
-    """A Titan One letter stretched between the roof and the floor of the jeepney."""
-    glyphs = TITAN.getGlyphSet()
-    pen = RecordingPen()
-    glyphs[TITAN.getBestCmap()[ord(ch)]].draw(pen)
-    pts, contours, cur = [], [], None
-    def lerp(a, b, t): return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-    for op, args in pen.value:
-        if op == "moveTo":
-            pts, cur = [args[0]], args[0]
-        elif op == "lineTo":
-            n = 14
-            pts += [lerp(cur, args[0], i / n) for i in range(1, n + 1)]
-            cur = args[0]
-        elif op == "curveTo":
-            a, b, c = args
-            for i in range(1, 17):
-                t = i / 16; u = 1 - t
-                pts.append(tuple(u**3 * cur[k] + 3 * u * u * t * a[k] + 3 * u * t * t * b[k] + t**3 * c[k] for k in (0, 1)))
-            cur = c
-        elif op == "qCurveTo":
-            if args[-1] is None:     # a TrueType contour made only of curves starts halfway between two control points
-                cur = lerp(args[-2], args[0], .5)
-                pts, args = [cur], (*args[:-1], cur)
-            for q, e in decomposeQuadraticSegment(args):
-                for i in range(1, 11):
-                    t = i / 10; u = 1 - t
-                    pts.append(tuple(u * u * cur[k] + 2 * u * t * q[k] + t * t * e[k] for k in (0, 1)))
-                cur = e
-        elif op == "closePath":
-            contours.append(pts)
-    if ch == "O":
-        contours = [max(contours, key=lambda c: max(q[0] for q in c) - min(q[0] for q in c))]     # its hole becomes a window
-    xs = [q[0] for c in contours for q in c]; ys = [q[1] for c in contours for q in c]
-    lx, hx, ly, hy = min(xs), max(xs), min(ys), max(ys)
-    d = ""
-    for c in contours:
-        out = []
-        for x, y in c:
-            X = x0 + (x - lx) / (hx - lx) * width
-            t = (y - ly) / (hy - ly)
-            out.append(f"{X:.1f} {floorline(X) + (roofline(X) - floorline(X)) * t:.1f}")
-        d += "M" + "L".join(out) + "Z"
-    return d
-
-
-#         letter, left edge, width
-SPREAD = [("K", 22, 92), ("O", 121, 98), ("M", 228, 112), ("Y", 346, 94), ("U", 448, 78), ("T", 534, 74)]
-
-
-def tyre():
-    return dot(0, 0, 35, INK) + dot(0, 0, 21, CREAM) + dot(0, 0, 21, "none", 4) + p("M0 -15 V15 M-13 -7.500 L13 7.500 M-13 7.500 L13 -7.500", w=5) + dot(0, 0, 6.5, YELLOW, 4)
-
-
-def word_body(top=WHITE, low="#3F62FF"):
-    letters = [bent(*l) for l in SPREAD]
-    d = "".join(letters)
-    # livery: a stripe that sweeps up toward the hood, painted straight across the letters
-    sweep = "M0 172 C160 168 320 178 440 162 C500 154 570 156 640 152"
-    edge = p(d, INK, 23, extra=' fill-rule="nonzero"')
-    return "".join([
-        p("M12 92 H-8 M10 124 H-22 M12 156 H-6", w=9),
-        rect(584, 138, 34, 72, 8, INK), p("M596 190 H638 C651 190 651 212 638 212 H592 Z", CHROME, 7),
-        edge, g(edge, 0, 7),
-        # roof with its rail, windshield post, bumper
-        p("M18 47 C130 26 320 26 440 46 C454 50 451 65 439 64 C320 47 130 47 22 65 C8 66 6 51 18 47 Z", RED, 7),
-        p("M66 35 V22 M170 27 V14 M282 27 V14 M384 34 V22 M48 23 C160 8 292 8 404 24", w=7),
-        clip("letters", d, rect(0, 0, 620, 280, 0, top) + p(sweep + " V280 H0 Z", low) + p(sweep, w=17, stroke=RED) + p(sweep, w=6, stroke=YELLOW)),
-        dot(618, 156, 16, YELLOW, 7), dot(613, 151, 4.5, WHITE),
-    ])
-
-
-def word_eyes():
-    """Someone is looking out of the O."""
-    window = "M170 84 C192 84 202 98 202 118 C202 140 190 150 170 150 C150 150 138 140 138 118 C138 98 148 84 170 84 Z"
-    return p(window, INK) + dot(158, 118, 13, WHITE, 0, 19) + dot(183, 118, 13, WHITE, 0, 19) + dot(162, 121, 7, INK, 0, 10.5) + dot(187, 121, 7, INK, 0, 10.5) + dot(164.5, 116, 2.8, WHITE) + dot(189.5, 116, 2.8, WHITE)
-
-
-def wordmark(top=WHITE, low="#3F62FF"):
-    return g(word_body(top, low) + word_eyes() + "".join(g(tyre(), x, BASE) for x in WHEELS), 26, 4)
+    return shell(role) + (shut(role, closed == "happy") if closed else pupils(*look)) + costume(role) + (ARMS.get(role, "") if arms is None else arms)
 
 
 # ------------------------------------------------------------------ scenes: one little story each, 320 x 200
 def scene(*parts):
-    blob = p("M46 120 C24 70 78 26 140 34 C186 12 268 26 286 82 C304 132 262 168 206 168 H98 C72 168 56 150 46 120 Z", SKY)
-    return svg(320, 200, blob, p("M22 176 H298", w=5), p("M52 188 H90 M236 188 H272", w=4, stroke=GREY), *parts)
+    return svg(320, 200, p("M46 120 C24 70 78 26 140 34 C186 12 268 26 286 82 C304 132 262 176 206 176 H98 C72 176 56 150 46 120 Z", SKY), rect(24, 174, 272, 6, 3, INK), *parts)
 
 
 def zed(x, y, s):
-    return p(f"M{x} {y} H{x + s} L{x} {y + s} H{x + s}", w=5)
+    return p(f"M{x} {y} H{x + s} L{x} {y + s} H{x + s}", w=5.5, stroke=BLUE)
 
 
 def signpost(x):
-    return p(f"M{x} 176 V84", w=7) + rect(x - 24, 48, 48, 40, 8, YELLOW, 5) + p(f"M{x - 12} 62 H{x + 12} V74 H{x - 12} Z M{x - 6} 78 V80 M{x + 6} 78 V80", INK, 4)
-
-
-def bubble(x, y, inner):
-    return p(f"M{x} {y} h52 q12 0 12 12 v24 q0 12 -12 12 h-34 l-14 13 v-13 h-4 q-12 0 -12 -12 v-24 q0 -12 12 -12 Z", WHITE, 5) + inner
+    return rect(x - 4, 80, 8, 96, 4, INK) + rect(x - 25, 46, 50, 42, 12, YELLOW) + rect(x - 13, 56, 26, 18, 5, INK) + dot(x - 7, 77, 4, INK) + dot(x + 7, 77, 4, INK)
 
 
 def pin(x, y, k=1.0, fill=RED):
-    return g(p("M0 0 C-6 -16 -21 -22 -21 -39 A21 21 0 1 1 21 -39 C21 -22 6 -16 0 0 Z", fill, 5) + dot(0, -39, 8, WHITE, 4.5), x, y, k)
+    return g(p("M0 0 C-6 -16 -21 -22 -21 -39 A21 21 0 1 1 21 -39 C21 -22 6 -16 0 0 Z", fill) + dot(0, -39, 9, WHITE), x, y, k)
 
 
 def cloud(x, y, k=1.0):
-    return g(p("M0 20 Q-2 6 12 6 Q18 -8 34 0 Q50 -4 52 12 Q64 14 62 24 Q60 30 52 30 H10 Q0 30 0 20 Z", WHITE, 4.5), x, y, k)
+    return g(p("M0 20 Q-2 6 12 6 Q18 -8 34 0 Q50 -4 52 12 Q64 14 62 24 Q60 30 52 30 H10 Q0 30 0 20 Z", WHITE), x, y, k)
 
 
 CHEER = WAVE + mirrored(WAVE)
@@ -297,22 +180,22 @@ C, D = "commuter", "driver"
 
 def act(role, x, k=.52, **kw):
     """Standing on the road at x."""
-    return g(jepoy(role, **kw), x, round(177 - 270 * k, 1), k)
+    return g(jepoy(role, **kw), x, round(176 - 269 * k, 1), k)
 
 
+BURST = p("M56 62 l9 13 M264 62 l-9 13 M38 106 l15 4 M282 106 l-15 4", w=7, stroke=YELLOW)
 SCENES = {
-    "no_vehicles": lambda: scene(cloud(34, 40), signpost(262), act(C, 66, look=(7, 2))),
-    "no_friends": lambda: scene(act(C, 14, .5, look=(6, 0), arms=ARM_L[C] + WAVE), g(act(D, 0, .5, look=(6, 0), arms=mirrored(HIP_L) + mirrored(WAVE)), 156, 0)),
-    "offline": lambda: scene(cloud(236, 40), zed(222, 46, 13), zed(242, 24, 18), act(C, 74, closed="tired")),
-    "no_commuters": lambda: scene(signpost(50), act(D, 98, look=(-6, 2))),
-    "checking": lambda: scene(act(D, 34, look=(8, 6), arms=ARM_L[D]), g(rect(0, 0, 70, 92, 9, WHITE, 5) + rect(20, -9, 30, 17, 6, YELLOW, 5) + p("M14 30 l6 6 l11 -12 M14 56 l6 6 l11 -12", w=5, stroke=BLUE) + p("M42 32 H57 M42 58 H57 M16 78 H57", w=5, stroke=GREY), 210, 62, 1, 6)),
-    "location": lambda: scene(pin(246, 170, 1.7), act(D, 40, look=(8, 0))),
+    "no_vehicles": lambda: scene(cloud(52, 48), signpost(262), act(C, 66, look=(12, 0))),
+    "no_friends": lambda: scene(act(C, 14, .5, look=(12, 0), arms=ARM_L[C] + WAVE), act(D, 156, .5, look=(-12, 0), arms=mirrored(HIP_L) + mirrored(WAVE))),
+    "offline": lambda: scene(cloud(236, 50), zed(226, 40, 13), zed(246, 18, 18), act(C, 74, closed="tired")),
+    "no_commuters": lambda: scene(signpost(50), act(D, 98, look=(-12, 0))),
+    "checking": lambda: scene(act(D, 34, look=(12, 4), arms=ARM_L[D]), g(rect(0, 0, 70, 92, 12, WHITE) + rect(20, -8, 30, 16, 8, YELLOW) + p("M14 30 l6 6 l11 -12 M14 56 l6 6 l11 -12", w=6, stroke=BLUE) + p("M42 32 H57 M42 58 H57 M16 78 H57", w=6, stroke=GREY), 210, 58, 1, 6)),
+    "location": lambda: scene(pin(246, 172, 1.7), act(D, 40, look=(12, 0))),
     "goodbye": lambda: scene(act(C, 80, closed="happy", arms=ARM_L[C] + WAVE)),
     "goodbye_driver": lambda: scene(act(D, 80, closed="happy", arms=ARM_L[D] + WAVE)),
     "success": lambda: scene(BURST, act(C, 82, closed="happy", arms=CHEER)),
     "approved": lambda: scene(BURST, act(D, 82, closed="happy", arms=CHEER)),
 }
-BURST = p("M60 60 l7 14 M262 52 l-9 12 M40 104 l14 4 M290 100 l-14 6", w=6, stroke=YELLOW) + p("M82 30 l3 13 M240 26 l-5 13", w=6, stroke=RED)
 
 
 # ------------------------------------------------------------------ icons: chunky line, solid with a yellow spark when active
@@ -356,30 +239,42 @@ def save(path, s):
     path.write_text(s, encoding="utf-8", newline="\n")
 
 
+def lockup(ink=INK, hub=BLUE):
+    """Jepoy beside the word, the main logo."""
+    return g(jepoy(""), 0, 5, .66) + g(wordmark(ink, hub), 192, 22, .92)
+
+
+LOCK_W, LOCK_H = round(200 + WORD_W * .92), 200
+
+
 def main():
     logo, img = ROOT / "brand/logo", APP / "Images"
-    for name, back in (("primary", None), ("on-yellow", YELLOW), ("on-blue", BLUE)):
-        save(logo / f"komyut-{name}.svg", svg(WORD_W, WORD_H, rect(0, 0, WORD_W, WORD_H, 0, back) if back else "", wordmark()))
+    for name, back, ink, hub in (("primary", None, INK, BLUE), ("on-yellow", YELLOW, INK, BLUE), ("on-ink", INK, WHITE, YELLOW)):
+        art = lockup(ink, hub) if name != "on-ink" else g(wordmark(ink, hub), 100, 0)
+        save(logo / f"komyut-{name}.svg", svg(LOCK_W + 80, LOCK_H + 80, rect(0, 0, LOCK_W + 80, LOCK_H + 80, 0, back) if back else "", g(art, 40, 40)))
+    save(logo / "komyut-word.svg", svg(WORD_W, WORD_H, wordmark()))
     save(img / "logo_word.svg", svg(WORD_W, WORD_H, wordmark()))
-    save(APP / "Splash/splash.svg", svg(W, H, jepoy("")))
-    # the same logo in moving parts, for LogoStage.cs
-    save(img / "logo_body.svg", svg(WORD_W, WORD_H, g(word_body(), 26, 4)))
-    save(img / "logo_eyes.svg", svg(WORD_W, WORD_H, g(word_eyes(), 26, 4)))
-    save(img / "logo_wheel.svg", svg(80, 80, g(tyre(), 40, 40)))
-    face = g(jepoy(""), 7, 5, .355)
-    save(img / "komyut_mark.svg", svg(120, 120, rect(0, 0, 120, 120, 30, YELLOW), face))
-    save(logo / "komyut-mark.svg", svg(120, 120, rect(0, 0, 120, 120, 30, YELLOW), face))
+    # the same word letter by letter on one canvas, for LogoStage.cs
+    for n, s in WORD.items():
+        save(img / f"logo_{n}.svg", svg(WORD_W, WORD_H, p(path(s), INK)))
+    save(img / "logo_hub.svg", svg(WORD_W, WORD_H, dot(round(HUB[0], 2), round(HUB[1], 2), 16, BLUE)))
+    print("word", WORD_W, WORD_H, "centres", {n: round(s.centroid.x / WORD_W, 4) for n, s in WORD.items()}, "hub", HUB)
+    save(APP / "Splash/splash.svg", svg(120, 120, g(p(path(WORD["o"]), INK) + dot(*HUB, 16, BLUE), 60 - HUB[0], 60 - HUB[1])))
+    # the face fills the icon and runs off the bottom, so it still reads at 24 pixels
+    icon = svg(120, 120, rect(0, 0, 120, 120, 28, YELLOW), f'<clipPath id="tile"><rect width="120" height="120" rx="28"/></clipPath><g clip-path="url(#tile)">{g(jepoy(""), -15, 1, .5)}</g>')
+    save(img / "komyut_mark.svg", icon)
+    save(logo / "komyut-mark.svg", icon)
     save(APP / "AppIcon/appicon.svg", svg(456, 456, rect(0, 0, 456, 456, 0, YELLOW)))
-    save(APP / "AppIcon/appiconfg.svg", svg(456, 456, g(jepoy(""), 78, 60, 1)))
+    save(APP / "AppIcon/appiconfg.svg", svg(456, 456, g(jepoy(""), 48, 76, 1.2)))
     # Jepoy in layers that share one canvas, for the animated control
     layers = {"eyes": pupils(), "wave": WAVE, "hands": HANDS_OVER}
     for r, n in ((C, C), (D, D), ("", "plain")):
-        layers |= {f"{n}_body": shell(r), f"{n}_blink": shut(r), f"{n}_happy": shut(r, True), f"{n}_top": nose(r) + costume(r)}
+        layers |= {f"{n}_body": shell(r), f"{n}_blink": shut(r), f"{n}_happy": shut(r, True), f"{n}_top": costume(r)}
     for r in (C, D):
         layers |= {f"{r}_arms": ARMS[r], f"{r}_arm_l": ARM_L[r]}
     for name, art in layers.items():
         save(img / f"jepoy_{name}.svg", svg(W, H, art))
-    save(img / "komyut_commuter.svg", svg(96, 96, dot(48, 48, 42, YELLOW, 6), p("M22 78 Q24 54 48 54 Q72 54 74 78 Q62 90 48 90 Q34 90 22 78 Z", BLUE, 6), dot(48, 36, 15, "#F2B98A", 6), p("M33 32 Q36 17 50 18 Q63 19 63 32 Q50 27 33 32 Z", INK, 3)))
+    save(img / "komyut_commuter.svg", svg(96, 96, dot(48, 48, 46, YELLOW), p("M20 80 Q22 54 48 54 Q74 54 76 80 Q64 94 48 94 Q32 94 20 80 Z", BLUE), dot(48, 36, 17, INK)))
     for n, make in SCENES.items():
         save(img / f"scene_{n}.svg", make())
     for n, make in ICONS.items():

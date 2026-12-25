@@ -28,7 +28,7 @@
 	<ItemGroup>
 		<AssemblyMetadata Include="ApiUrl" Value="$(KomyutApiUrl)" />
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#FFC61A" />
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#FFC61A" BaseSize="168,162" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#FFC61A" BaseSize="120,120" />
 		<MauiImage Include="Resources\Images\*" />
 		<MauiImage Update="Resources\Images\vehicle_*.png" BaseSize="213,128" />
 		<MauiImage Update="Resources\Images\jepoy_*.svg" BaseSize="300,290" />

@@ -1,6 +1,6 @@
 namespace SakaynectApp.Pages;
 
-/// <summary>Carries on from the native splash, which shows the same mascot on the same yellow. The saved session loads meanwhile.</summary>
+/// <summary>Carries on from the native splash, which shows the o of the logo on the same yellow. The saved session loads meanwhile.</summary>
 public partial class SplashPage : ContentPage
 {
     private bool _started;
