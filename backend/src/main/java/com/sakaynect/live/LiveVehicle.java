@@ -19,6 +19,8 @@ public final class LiveVehicle {
     private double anchorLat, anchorLng;
     private long at, anchorAt;
     private String status = "LIVE";
+    private Integer passengers;   // null until the driver counts, so nobody sees a made-up "empty"
+    private Long passengersAt;
     private volatile long version;
 
     LiveVehicle(long driverId, String plate, String type, String route, String label, int capacity, RoutePath path) {
@@ -31,7 +33,7 @@ public final class LiveVehicle {
         this.path = path;
     }
 
-    public record View(String plate, String type, String route, String label, int capacity, String status,
+    public record View(String plate, String type, String route, String label, int capacity, Integer passengers, Long passengersAt, String status,
                        double lat, double lng, Double heading, int kph, boolean onRoute, long at) {}
 
     /** Returns false when the fix is an impossible jump and was ignored. */
@@ -74,6 +76,16 @@ public final class LiveVehicle {
         return false;
     }
 
+    /** The driver's own count. Returns false for a number the vehicle cannot hold. */
+    synchronized boolean count(int n, long now) {
+        if (n < 0 || n > capacity) return false;
+        passengers = n;
+        passengersAt = now;
+        version++;
+        return true;
+    }
+
+    synchronized Integer passengers() { return passengers; }
     synchronized boolean located() { return located; }
     synchronized boolean fresh() { return located && !"DELAYED".equals(status); }
     synchronized boolean moving() { return located && "LIVE".equals(status); }
@@ -83,7 +95,7 @@ public final class LiveVehicle {
     long version() { return version; }
 
     synchronized View view() {
-        return new View(plate, type, route, label, capacity, status, round(lat), round(lng),
+        return new View(plate, type, route, label, capacity, passengers, passengersAt, status, round(lat), round(lng),
                 heading == null ? null : (double) Math.round(heading), (int) Math.round(speed * 3.6), matched, at);
     }
 

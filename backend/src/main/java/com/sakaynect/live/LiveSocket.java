@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sakaynect.auth.Account;
 import com.sakaynect.auth.SessionService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
@@ -16,36 +17,45 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 /**
- * /ws/live. Client messages: {"t":"view",s,w,n,e}, {"t":"loc",lat,lng,acc,spd,hdg,route}, {"t":"online","on":true}, {"t":"ping"}.
+ * /ws/live. Client messages: {"t":"view",s,w,n,e}, {"t":"loc",lat,lng,acc,spd,hdg,route}, {"t":"online","on":true}, {"t":"seats","n":9}, {"t":"ping"}.
+ * Apps sign in with the Authorization header. Browsers cannot set it, so the website offers the protocols "komyut" and its token.
  */
 @Configuration
 @EnableWebSocket
-public class LiveSocket extends TextWebSocketHandler implements WebSocketConfigurer, HandshakeInterceptor {
+public class LiveSocket extends TextWebSocketHandler implements WebSocketConfigurer, HandshakeInterceptor, SubProtocolCapable {
 
-    private static final String CLIENT = "client", ACCOUNT = "account";
+    private static final String CLIENT = "client", ACCOUNT = "account", PROTOCOL = "komyut";
     private static final double MAX_ACCURACY_M = 100;
 
     private final LiveHub hub;
     private final SessionService sessions;
     private final ObjectMapper mapper;
+    private final String[] origins;
 
-    public LiveSocket(LiveHub hub, SessionService sessions, ObjectMapper mapper) {
+    public LiveSocket(LiveHub hub, SessionService sessions, ObjectMapper mapper, @Value("${komyut.web-origins}") String[] origins) {
         this.hub = hub;
         this.sessions = sessions;
         this.mapper = mapper;
+        this.origins = origins;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(this, "/ws/live").addInterceptors(this);   // default origin rule: browsers on other sites are refused
+        registry.addHandler(this, "/ws/live").addInterceptors(this).setAllowedOrigins(origins);   // browsers on other sites are refused
     }
 
     @Override
+    public List<String> getSubProtocols() { return List.of(PROTOCOL); }
+
+    @Override
     public boolean beforeHandshake(ServerHttpRequest req, ServerHttpResponse res, WebSocketHandler h, Map<String, Object> attrs) {
-        Account a = sessions.resolve(req.getHeaders().getFirst("Authorization"));
+        String header = req.getHeaders().getFirst("Authorization"), offered = req.getHeaders().getFirst("Sec-WebSocket-Protocol");
+        if (header == null && offered != null && offered.startsWith(PROTOCOL + ",")) header = "Bearer " + offered.substring(PROTOCOL.length() + 1).trim();
+        Account a = sessions.resolve(header);
         if (a == null) {
             res.setStatusCode(HttpStatus.UNAUTHORIZED);
             return false;
@@ -103,6 +113,11 @@ public class LiveSocket extends TextWebSocketHandler implements WebSocketConfigu
                 // the cached account may predate verification, so re-read it
                 Account fresh = sessions.reload(c.account.id());
                 if (fresh != null) hub.setOnline(fresh, m.path("on").asBoolean());
+                hub.push(c);
+            }
+            case "seats" -> {
+                if (!m.path("n").isInt()) return;
+                hub.countPassengers(c.account, m.path("n").asInt());
                 hub.push(c);
             }
             default -> { /* ping, or a newer client's message */ }

@@ -25,7 +25,7 @@ Migration 001 also enables row level security, so Supabase's public REST API can
 | `PORT` | no | default 8082 |
 | `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE` | no | default 10; keep it under your Supabase pooler limit |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | behind a proxy | set to `native`, so login limits see real client addresses |
-| `KOMYUT_WEB_ORIGINS` | no | websites allowed to read routes and terminals, comma separated; default `https://komyutlipa.vercel.app` |
+| `KOMYUT_WEB_ORIGINS` | no | websites whose pages may use this API, comma separated; default `https://komyutlipa.vercel.app` |
 | `JAVA_OPTS` | no | container only; default fits 512 MB |
 
 ### Free start on Render

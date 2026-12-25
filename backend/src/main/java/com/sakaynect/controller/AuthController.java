@@ -127,7 +127,7 @@ public class AuthController {
         User user = users.findByEmailIgnoreCase(email).orElse(null);
         boolean matches = encoder.matches(req.password() == null ? "" : req.password(), user == null ? decoyHash : user.getPasswordHash());
         if (user == null || !matches) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "That email and password don't match.");
-        if (!user.getRole().equalsIgnoreCase(clean(req.role()))) {
+        if (!clean(req.role()).isEmpty() && !user.getRole().equalsIgnoreCase(clean(req.role()))) {   // the website does not ask
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "This is a " + user.getRole().toLowerCase() + " account. Switch to " + user.getRole().toLowerCase() + " and try again.");
         }

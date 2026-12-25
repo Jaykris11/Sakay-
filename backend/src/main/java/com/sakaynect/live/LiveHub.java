@@ -32,7 +32,7 @@ public class LiveHub {
 
     public record NearbyCommuter(String id, double lat, double lng, int meters, String activity, String route, long at) {}
     public record FriendView(long id, String name, double lat, double lng, String activity, String plate, String vehicleType, long at) {}
-    public record Self(boolean online, String aboard, boolean shareFriends, boolean shareDrivers) {}
+    public record Self(boolean online, String aboard, boolean shareFriends, boolean shareDrivers, Integer passengers, Integer capacity) {}
     public record Eta(boolean available, String reason, Integer minMinutes, Integer maxMinutes, Integer meters, String basis) {}
     private record Encoded(long version, String json) {}
 
@@ -115,6 +115,12 @@ public class LiveHub {
                 v.getLabel(), v.getCapacity(), routes.get(v.getRouteName())));
         traffic.recordRide(a.email(), v.getRouteName());
         return true;
+    }
+
+    /** Only ever changes the caller's own live vehicle. */
+    void countPassengers(Account a, int n) {
+        LiveVehicle v = vehicles.get(a.id());
+        if (v != null) v.count(n, System.currentTimeMillis());
     }
 
     public void setSharing(long userId, boolean friends, boolean drivers) {
@@ -254,8 +260,9 @@ public class LiveHub {
 
         Person me = people.get(c.account.id());
         if (me != null) {
-            boolean online = vehicles.containsKey(me.id);
-            appendIfChanged(out, c, "me", new Self(online, me.aboard, me.shareFriends, me.shareDrivers));
+            LiveVehicle own = vehicles.get(me.id);
+            appendIfChanged(out, c, "me", new Self(own != null, me.aboard, me.shareFriends, me.shareDrivers,
+                    own == null ? null : own.passengers(), own == null ? null : own.capacity));
             appendIfChanged(out, c, "friends", friendsOf(me, now));
             if (me.driver) appendIfChanged(out, c, "commuters", commutersNear(me, now));
         }

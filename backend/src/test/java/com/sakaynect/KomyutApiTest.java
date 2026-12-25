@@ -15,6 +15,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.function.Predicate;
@@ -106,7 +107,7 @@ class KomyutApiTest {
     }
 
     @Test
-    void theWebsiteCanReadOnlyPublicData() {
+    void onlyOurWebsiteCanUseTheApiFromABrowser() {
         assertEquals("OK", http.getForObject("/health", String.class));
         HttpHeaders ours = new HttpHeaders(), other = new HttpHeaders();
         ours.setOrigin("https://komyutlipa.vercel.app");
@@ -115,7 +116,43 @@ class KomyutApiTest {
         assertEquals("https://komyutlipa.vercel.app", routes.getHeaders().getAccessControlAllowOrigin());
         assertEquals(6, routes.getBody().size());
         assertEquals(403, http.exchange("/api/routes", HttpMethod.GET, new HttpEntity<>(other), String.class).getStatusCode().value());
-        assertNull(http.exchange("/api/me", HttpMethod.GET, new HttpEntity<>(ours), String.class).getHeaders().getAccessControlAllowOrigin());
+        var signedOut = http.exchange("/api/me", HttpMethod.GET, new HttpEntity<>(ours), String.class);
+        assertEquals(401, signedOut.getStatusCode().value());
+        assertEquals("https://komyutlipa.vercel.app", signedOut.getHeaders().getAccessControlAllowOrigin(), "or the page cannot tell it is signed out");
+        ours.setAccessControlRequestMethod(HttpMethod.PUT);
+        ours.setAccessControlRequestHeaders(List.of("authorization", "content-type"));
+        assertEquals(200, http.exchange("/api/me/sharing", HttpMethod.OPTIONS, new HttpEntity<>(ours), String.class).getStatusCode().value());
+    }
+
+    @Test
+    void aBrowserSignsInToLiveWithItsTokenAsAProtocol() {
+        String token = register("browser@t.ph", "COMMUTER", "");
+        assertEquals(200, call(HttpMethod.POST, "/api/auth/login", null, Map.of("email", "browser@t.ph", "password", "longenough")).getStatusCode().value());
+        var builder = HttpClient.newHttpClient().newWebSocketBuilder();
+        URI live = URI.create("ws://localhost:" + port + "/ws/live");
+        WebSocket ws = builder.subprotocols("komyut", token).buildAsync(live, new WebSocket.Listener() {}).join();
+        assertEquals("komyut", ws.getSubprotocol(), "the token must not be echoed back");
+        ws.abort();
+        assertThrows(Exception.class, () -> builder.subprotocols("komyut", "wrong").buildAsync(live, new WebSocket.Listener() {}).join());
+    }
+
+    @Test
+    void theDriverCountsPassengersAndEveryoneSeesIt() throws Exception {
+        String driver = register("seats.d@t.ph", "DRIVER", "TST 909"), commuter = register("seats.c@t.ph", "COMMUTER", "");
+        jdbc.update("UPDATE users SET driver_verified = TRUE WHERE email = 'seats.d@t.ph'");
+        Live d = new Live(driver), c = new Live(commuter);
+        c.send(VIEW);
+        d.send("{\"t\":\"online\",\"on\":true}");
+        assertTrue(d.await("me", x -> x.get("online").asBoolean()).get("passengers").isNull());
+        d.send("{\"t\":\"loc\",\"lat\":13.9502,\"lng\":121.1582,\"spd\":7}");
+        d.send("{\"t\":\"seats\",\"n\":9}");
+        assertEquals(18, d.await("me", x -> x.path("passengers").asInt(-1) == 9).get("capacity").asInt());
+        c.await("vehicles", x -> x.toString().contains("\"passengers\":9"));
+        for (String bad : new String[] { "19", "-1", "\"5\"", "2.5" }) d.send("{\"t\":\"seats\",\"n\":" + bad + "}");
+        c.send("{\"t\":\"seats\",\"n\":1}");
+        d.send("{\"t\":\"seats\",\"n\":18}");
+        c.await("vehicles", x -> x.toString().contains("\"passengers\":18"));
+        assertTrue(c.frames.stream().noneMatch(f -> f.toString().contains("\"passengers\":1,") || f.toString().contains("\"passengers\":2,") || f.toString().contains("\"passengers\":5,")));
     }
 
     @Test
