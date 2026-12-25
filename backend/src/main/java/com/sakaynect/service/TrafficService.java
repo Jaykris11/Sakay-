@@ -68,6 +68,7 @@ public class TrafficService {
         CORRIDORS.forEach((name, route) -> {
             if (routes.get(route).distanceTo(lat, lng) > ON_CORRIDOR_M) return;
             live.get(name).add(new Sample(plate, mps, now));
+            if (plate.startsWith("DEMO ")) return;   // demo drivers show live but must not shape the real history
             ZonedDateTime t = ZonedDateTime.now(MANILA);
             synchronized (pending) {
                 Tally tally = pending.computeIfAbsent(new Slot(name, t.getDayOfWeek().getValue(), t.getHour()), k -> new Tally());

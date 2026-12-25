@@ -57,10 +57,10 @@ public class AuthController {
     public record RegisterRequest(String fullName, String email, String password, String role, String vehiclePlate, String terminal) {}
     public record Sharing(boolean friends, boolean drivers) {}
     public record Profile(long id, String fullName, String email, String role, String vehicleType, String vehiclePlate,
-                          String terminal, String route, boolean driverVerified, Sharing sharing) {
+                          String terminal, String route, boolean driverVerified, boolean driverDeclined, boolean admin, Sharing sharing) {
         static Profile of(User u) {
             return new Profile(u.getId(), u.getFullName(), u.getEmail(), u.getRole(), u.getVehicleType(), u.getVehiclePlate(),
-                    u.getTodaName(), u.getLockedRoute(), u.isDriverVerified(), new Sharing(u.isShareWithFriends(), u.isShareWithDrivers()));
+                    u.getTodaName(), u.getLockedRoute(), u.isDriverVerified(), u.isDriverDeclined(), u.isAdmin(), new Sharing(u.isShareWithFriends(), u.isShareWithDrivers()));
         }
     }
     public record SignedIn(String token, Profile user) {}

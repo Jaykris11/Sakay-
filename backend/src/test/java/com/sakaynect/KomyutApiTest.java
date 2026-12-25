@@ -150,6 +150,44 @@ class KomyutApiTest {
     }
 
     @Test
+    void onlyAdministratorsApproveDriversAndDecliningTakesThemOffTheMap() throws Exception {
+        String boss = register("boss@t.ph", "COMMUTER", ""), driver = register("new.driver@t.ph", "DRIVER", "NEW 1");
+        long id = jdbc.queryForObject("SELECT id FROM users WHERE email = 'new.driver@t.ph'", Long.class);
+        String path = "/api/admin/drivers/" + id;
+        assertEquals(401, call(HttpMethod.GET, "/api/admin/drivers", null, null).getStatusCode().value());
+        assertEquals(403, call(HttpMethod.GET, "/api/admin/drivers", boss, null).getStatusCode().value());
+        assertEquals(403, call(HttpMethod.PUT, path, driver, Map.of("approved", true)).getStatusCode().value(), "drivers cannot approve themselves");
+
+        jdbc.update("UPDATE users SET is_admin = TRUE WHERE email = 'boss@t.ph'");
+        assertTrue(call(HttpMethod.GET, "/api/me", boss, null).getBody().get("admin").asBoolean());
+        assertTrue(call(HttpMethod.GET, "/api/admin/drivers", boss, null).getBody().findValuesAsText("status").contains("WAITING"));
+        assertEquals("APPROVED", call(HttpMethod.PUT, path, boss, Map.of("approved", true)).getBody().get("status").asText());
+        Live d = new Live(driver);
+        d.send("{\"t\":\"online\",\"on\":true}");
+        d.await("me", x -> x.get("online").asBoolean());
+
+        assertEquals("DECLINED", call(HttpMethod.PUT, path, boss, Map.of("approved", false)).getBody().get("status").asText());
+        Live again = new Live(driver);
+        again.send("{\"t\":\"online\",\"on\":true}");
+        assertFalse(again.await("me", x -> true).get("online").asBoolean());
+        long commuter = jdbc.queryForObject("SELECT id FROM users WHERE email = 'boss@t.ph'", Long.class);
+        assertEquals(404, call(HttpMethod.PUT, "/api/admin/drivers/" + commuter, boss, Map.of("approved", true)).getStatusCode().value());
+        assertTrue(jdbc.queryForObject("SELECT is_admin FROM users WHERE email = 'boss@t.ph'", Boolean.class), "saving a profile must not clear the flag");
+    }
+
+    @Test
+    void demoAccountsWorkAndTheScriptCanRunAgain() {
+        TestDatabase.run("demo_accounts.sql", "migrations/002_driver_approval.sql");
+        assertEquals(7, jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email LIKE '%@demo.komyut'", Integer.class));
+        assertEquals(5, jdbc.queryForObject("SELECT COUNT(DISTINCT route_name) FROM vehicles WHERE plate LIKE 'DEMO %'", Integer.class));
+        for (String[] a : new String[][] {{"driver5@demo.komyut", "DRIVER"}, {"commuter2@demo.komyut", "COMMUTER"}}) {
+            var res = call(HttpMethod.POST, "/api/auth/login", null, Map.of("email", a[0], "password", "KomyutDemo5", "role", a[1]));
+            assertEquals(200, res.getStatusCode().value());
+            assertFalse(res.getBody().get("user").get("admin").asBoolean());
+        }
+    }
+
+    @Test
     void onlyVerifiedLiveDriversSeeOptedInCommutersAndNeverWhoTheyAre() throws Exception {
         String commuter = register("secret.name@t.ph", "COMMUTER", ""), driver = register("driver1@t.ph", "DRIVER", "TST 101");
         Live c = new Live(commuter), d = new Live(driver);

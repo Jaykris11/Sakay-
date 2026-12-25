@@ -39,6 +39,14 @@ public class User {
     @Column(name = "driver_verified", nullable = false)
     private boolean driverVerified;
 
+    /** An administrator looked and said no. The driver can be approved later. */
+    @Column(name = "driver_declined", nullable = false)
+    private boolean driverDeclined;
+
+    /** Set only by SQL. */
+    @Column(name = "is_admin", nullable = false, insertable = false, updatable = false)
+    private boolean admin;
+
     @Column(name = "share_with_friends", nullable = false)
     private boolean shareWithFriends;
 
@@ -78,6 +86,12 @@ public class User {
     public void setLockedRoute(String lockedRoute) { this.lockedRoute = lockedRoute; }
 
     public boolean isDriverVerified() { return driverVerified; }
+    public void setDriverVerified(boolean v) { this.driverVerified = v; }
+
+    public boolean isDriverDeclined() { return driverDeclined; }
+    public void setDriverDeclined(boolean v) { this.driverDeclined = v; }
+
+    public boolean isAdmin() { return admin; }
 
     public boolean isShareWithFriends() { return shareWithFriends; }
     public void setShareWithFriends(boolean v) { this.shareWithFriends = v; }

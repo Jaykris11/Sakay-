@@ -13,6 +13,7 @@ import java.util.Map;
  * The real backend on a throwaway PostgreSQL with 1,000 seeded accounts, for tools/load-test.mjs. Run with:
  * mvnw spring-boot:test-run -Dspring-boot.run.main-class=com.sakaynect.LoadTestServer
  * Users 0-199 are drivers. User N signs in with the token "load-N".
+ * commuter2@demo.komyut is an administrator here, for trying driver approval (only in this throwaway database).
  */
 public class LoadTestServer {
 
@@ -24,6 +25,7 @@ public class LoadTestServer {
         var ctx = new SpringApplication(KomyutApplication.class, Stats.class).run(args);
         JdbcTemplate db = ctx.getBean(JdbcTemplate.class);
         db.execute("""
+                UPDATE users SET is_admin = TRUE WHERE email = 'commuter2@demo.komyut';
                 INSERT INTO users (full_name, email, password_hash, role, driver_verified, share_with_friends, share_with_drivers)
                 SELECT 'Load ' || i, 'load' || i || '@komyut.test', 'x', CASE WHEN i < 200 THEN 'DRIVER' ELSE 'COMMUTER' END, i < 200, i >= 200, i >= 200
                 FROM generate_series(0, 999) i;
