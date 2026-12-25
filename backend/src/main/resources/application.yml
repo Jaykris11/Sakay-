@@ -1,0 +1,27 @@
+# Non-secret defaults. Credentials go in application.properties (git-ignored) or environment variables,
+# both of which override this file.
+server:
+  port: ${PORT:8082}
+  shutdown: graceful
+  error:
+    include-message: always
+  tomcat:
+    max-connections: 5000
+  compression:
+    enabled: true
+    mime-types: application/json
+spring:
+  application:
+    name: komyut
+  datasource:
+    hikari:
+      maximum-pool-size: 10   # Supabase session pooler allows few clients per project
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  task:
+    scheduling:
+      pool:
+        size: 3

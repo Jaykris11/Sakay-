@@ -17,9 +17,6 @@ public class RouteStop {
     private double lat;
     private double lng;
 
-    @Column(name = "waiting_count")
-    private int waitingCount;
-
     public RouteStop() {}
 
     public Long getId() { return id; }
@@ -27,6 +24,4 @@ public class RouteStop {
     public String getRouteName() { return routeName; }
     public double getLat() { return lat; }
     public double getLng() { return lng; }
-    public int getWaitingCount() { return waitingCount; }
-    public void setWaitingCount(int waitingCount) { this.waitingCount = waitingCount; }
 }

@@ -35,6 +35,16 @@ public class User {
     @Column(name = "locked_route", length = 150)
     private String lockedRoute;
 
+    /** Set by an administrator. Until then a driver cannot go live or see commuters. */
+    @Column(name = "driver_verified", nullable = false)
+    private boolean driverVerified;
+
+    @Column(name = "share_with_friends", nullable = false)
+    private boolean shareWithFriends;
+
+    @Column(name = "share_with_drivers", nullable = false)
+    private boolean shareWithDrivers;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -66,6 +76,14 @@ public class User {
 
     public String getLockedRoute() { return lockedRoute; }
     public void setLockedRoute(String lockedRoute) { this.lockedRoute = lockedRoute; }
+
+    public boolean isDriverVerified() { return driverVerified; }
+
+    public boolean isShareWithFriends() { return shareWithFriends; }
+    public void setShareWithFriends(boolean v) { this.shareWithFriends = v; }
+
+    public boolean isShareWithDrivers() { return shareWithDrivers; }
+    public void setShareWithDrivers(boolean v) { this.shareWithDrivers = v; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

@@ -1,191 +1,169 @@
 package com.sakaynect.service;
 
-import com.sakaynect.model.UserCorridorRide;
+import com.sakaynect.live.RouteCatalog;
 import com.sakaynect.repository.UserCorridorRideRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 /**
- * Area Traffic & Habitual Ride Alert (15+ rides) service for Lipa City corridors.
- * Keeps an in-memory fallback when the optional SQL table has not been applied yet.
+ * Corridor traffic measured from the speed of Komyut vehicles. LIVE needs two vehicles in the last ten minutes;
+ * otherwise the usual speed for this weekday and hour is reported as TYPICAL, and with no history it is UNKNOWN.
  */
 @Service
 public class TrafficService {
 
-    public static final int HABITUAL_THRESHOLD = 15;
+    private static final Logger log = LoggerFactory.getLogger(TrafficService.class);
+    private static final ZoneId MANILA = ZoneId.of("Asia/Manila");
+    private static final long LIVE_WINDOW_MS = 600_000;
+    private static final int LIVE_VEHICLES = 2, LIVE_SAMPLES = 10, TYPICAL_SAMPLES = 50, HABITUAL_RIDES = 15;
+    private static final double ON_CORRIDOR_M = 40;
 
-    public record TrafficSegmentDto(
-            String areaName,
-            String routeName,
-            String status,
-            String color,
-            int estClearMinutes,
-            String estLabel,
-            String reason,
-            double[][] pts
-    ) {}
+    public record Corridor(String name, String level, String source, Integer kph, int vehicles, boolean usual, double[][] path) {}
+    private record Sample(String plate, double mps, long at) {}
+    private record Slot(String corridor, int weekday, int hour) {}
+    private static final class Tally { double sum; long n; }
 
-    public record HabitualAlertDto(
-            String areaName,
-            int rideCount,
-            String status,
-            int estClearMinutes,
-            String estLabel
-    ) {}
-
-    private static class CorridorState {
-        final String areaName;
-        final String routeName;
-        String status;
-        int estClearMinutes;
-        String reason;
-
-        CorridorState(String areaName, String routeName, String status, int estClearMinutes, String reason) {
-            this.areaName = areaName;
-            this.routeName = routeName;
-            this.status = status;
-            this.estClearMinutes = estClearMinutes;
-            this.reason = reason;
-        }
+    /** Corridor name to the route whose road it covers. */
+    private static final Map<String, String> CORRIDORS = new LinkedHashMap<>();
+    static {
+        CORRIDORS.put("SM City Lipa – Ayala Hwy", "SM City Lipa → Robinsons Lipa");
+        CORRIDORS.put("Lipa Public Market – JP Laurel Hwy", "Lipa Public Market → DLSL Marawoy");
+        CORRIDORS.put("Tambo – STAR Tollway Exit", "Lipa Public Market → Tambo Exit");
     }
 
-    private final UserCorridorRideRepository rideRepo;
-    private final RoadRouteService roads;
-    private final Map<String, CorridorState> corridors = new LinkedHashMap<>();
-    private final Map<String, Map<String, Integer>> memRides = new LinkedHashMap<>();
+    private final Map<String, Deque<Sample>> live = new ConcurrentHashMap<>();
+    private final Map<Slot, Tally> pending = new HashMap<>();
+    private volatile Map<Slot, Tally> history = Map.of();
 
-    public TrafficService(UserCorridorRideRepository rideRepo, RoadRouteService roads) {
-        this.rideRepo = rideRepo;
-        this.roads = roads;
+    private final RouteCatalog routes;
+    private final JdbcTemplate jdbc;
+    private final UserCorridorRideRepository rides;
 
-        corridors.put("SM City Lipa – Ayala Hwy", new CorridorState(
-                "SM City Lipa – Ayala Hwy", "SM City Lipa → Robinsons Lipa",
-                "HEAVY", 14, "Terminal loading & Ayala Hwy bottleneck"));
-        corridors.put("Lipa Public Market – JP Laurel Hwy", new CorridorState(
-                "Lipa Public Market – JP Laurel Hwy", "Lipa Public Market → DLSL Marawoy",
-                "MODERATE", 9, "Market & school zone slow-down"));
-        corridors.put("Tambo – STAR Tollway Exit", new CorridorState(
-                "Tambo – STAR Tollway Exit", "Lipa Public Market → Tambo Exit",
-                "LIGHT", 4, "Free-flowing toward Tambo Rotonda"));
-
-        // Baseline in-memory counts for demo accounts in case SQL migration hasn't been run yet
-        memRides.computeIfAbsent("juan@sakay.ph", k -> new LinkedHashMap<>()).put("SM City Lipa – Ayala Hwy", 16);
-        memRides.computeIfAbsent("kuya.ben@sakay.ph", k -> new LinkedHashMap<>()).put("SM City Lipa – Ayala Hwy", 18);
+    public TrafficService(RouteCatalog routes, JdbcTemplate jdbc, UserCorridorRideRepository rides) {
+        this.routes = routes;
+        this.jdbc = jdbc;
+        this.rides = rides;
+        CORRIDORS.keySet().forEach(c -> live.put(c, new ConcurrentLinkedDeque<>()));
     }
 
-    /** Maps a SAKAY route or landmark name to its canonical Lipa traffic corridor. */
-    public static String corridorForRoute(String routeOrArea) {
-        if (routeOrArea == null) return "SM City Lipa – Ayala Hwy";
-        String s = routeOrArea.toLowerCase();
-        if (s.contains("dlsl") || s.contains("marawoy") || s.contains("market") && !s.contains("tambo")) {
-            return "Lipa Public Market – JP Laurel Hwy";
-        }
-        if (s.contains("tambo") || s.contains("star") || s.contains("tollway")) {
-            return "Tambo – STAR Tollway Exit";
-        }
+    /** The corridor a named route mostly runs along. */
+    static String corridorOf(String route) {
+        String s = route == null ? "" : route.toLowerCase();
+        if (s.contains("tambo") || s.contains("star")) return "Tambo – STAR Tollway Exit";
+        if (s.contains("dlsl") || s.contains("market")) return "Lipa Public Market – JP Laurel Hwy";
         return "SM City Lipa – Ayala Hwy";
     }
 
-    private static String colorForStatus(String status) {
-        return switch (status) {
-            case "HEAVY" -> "#DC2626";
-            case "MODERATE" -> "#F59E0B";
-            default -> "#10B981";
-        };
-    }
-
-    private static String estimateLabel(int minutes) {
-        return "Est. easing in ~" + Math.max(1, minutes) + " min (estimate)";
-    }
-
-    public synchronized void recordRide(String email, String routeOrArea) {
-        if (email == null || email.isBlank()) return;
-        String cleanEmail = email.trim().toLowerCase();
-        String area = corridorForRoute(routeOrArea);
+    public void observe(String plate, double lat, double lng, double mps) {
         long now = System.currentTimeMillis();
-
-        Map<String, Integer> m = memRides.computeIfAbsent(cleanEmail, k -> new LinkedHashMap<>());
-        m.put(area, m.getOrDefault(area, 0) + 1);
-
-        try {
-            UserCorridorRide row = rideRepo.findByUserEmailIgnoreCaseAndAreaNameIgnoreCase(cleanEmail, area)
-                    .orElseGet(() -> {
-                        UserCorridorRide r = new UserCorridorRide();
-                        r.setUserEmail(cleanEmail);
-                        r.setAreaName(area);
-                        r.setRideCount(0);
-                        return r;
-                    });
-            row.setRideCount(row.getRideCount() + 1);
-            row.setLastRideMs(now);
-            rideRepo.save(row);
-        } catch (Exception ignored) {
-            // Optional table not yet created; in-memory count already updated.
-        }
+        CORRIDORS.forEach((name, route) -> {
+            if (routes.get(route).distanceTo(lat, lng) > ON_CORRIDOR_M) return;
+            live.get(name).add(new Sample(plate, mps, now));
+            ZonedDateTime t = ZonedDateTime.now(MANILA);
+            synchronized (pending) {
+                Tally tally = pending.computeIfAbsent(new Slot(name, t.getDayOfWeek().getValue(), t.getHour()), k -> new Tally());
+                tally.sum += mps;
+                tally.n++;
+            }
+        });
     }
 
-    public synchronized List<TrafficSegmentDto> getTrafficSegments() {
-        List<TrafficSegmentDto> out = new ArrayList<>();
-        for (CorridorState c : corridors.values()) {
-            double[][] pts = roads.getRoute(c.routeName);
-            out.add(new TrafficSegmentDto(
-                    c.areaName,
-                    c.routeName,
-                    c.status,
-                    colorForStatus(c.status),
-                    c.estClearMinutes,
-                    estimateLabel(c.estClearMinutes),
-                    c.reason,
-                    pts
-            ));
-        }
+    private List<Sample> recent(String corridor) {
+        Deque<Sample> q = live.get(corridor);
+        long cutoff = System.currentTimeMillis() - LIVE_WINDOW_MS;
+        q.removeIf(s -> s.at() < cutoff);
+        return List.copyOf(q);
+    }
+
+    private static boolean enough(List<Sample> s) {
+        return s.size() >= LIVE_SAMPLES && s.stream().map(Sample::plate).distinct().count() >= LIVE_VEHICLES;
+    }
+
+    /** Measured speed (m/s) on the corridor of this route, or null when there is not enough live data. */
+    public Double liveSpeed(String route) {
+        List<Sample> s = recent(corridorOf(route));
+        return enough(s) ? s.stream().mapToDouble(Sample::mps).average().orElse(0) : null;
+    }
+
+    // shortcut: one set of city thresholds that includes boarding stops; calibrate per corridor once real data exists
+    static String level(double mps) {
+        double kph = mps * 3.6;
+        return kph >= 20 ? "SMOOTH" : kph >= 13 ? "MODERATE" : kph >= 7 ? "HEAVY" : "SEVERE";
+    }
+
+    public List<Corridor> corridors(String email) {
+        Set<String> usual = new HashSet<>();
+        rides.findByUserEmailIgnoreCase(email).forEach(r -> { if (r.getRideCount() >= HABITUAL_RIDES) usual.add(r.getAreaName()); });
+        ZonedDateTime t = ZonedDateTime.now(MANILA);
+        List<Corridor> out = new ArrayList<>();
+        CORRIDORS.forEach((name, route) -> {
+            List<Sample> s = recent(name);
+            int seen = (int) s.stream().map(Sample::plate).distinct().count();
+            Tally past = history.get(new Slot(name, t.getDayOfWeek().getValue(), t.getHour()));
+            Double mps = null;
+            String source = "UNKNOWN";
+            if (enough(s)) {
+                mps = s.stream().mapToDouble(Sample::mps).average().orElse(0);
+                source = "LIVE";
+            } else if (past != null && past.n >= TYPICAL_SAMPLES) {
+                mps = past.sum / past.n;
+                source = "TYPICAL";
+            }
+            out.add(new Corridor(name, mps == null ? "UNKNOWN" : level(mps), source,
+                    mps == null ? null : (int) Math.round(mps * 3.6), seen, usual.contains(name), routes.get(route).points()));
+        });
         return out;
     }
 
-    public synchronized List<HabitualAlertDto> getHabitualAlerts(String email) {
-        if (email == null || email.isBlank()) return List.of();
-        String cleanEmail = email.trim().toLowerCase();
-        Map<String, Integer> counts = new LinkedHashMap<>(memRides.getOrDefault(cleanEmail, Map.of()));
-
-        try {
-            for (UserCorridorRide r : rideRepo.findByUserEmailIgnoreCase(cleanEmail)) {
-                counts.merge(r.getAreaName(), r.getRideCount(), Math::max);
-            }
-        } catch (Exception ignored) {
-            // Fall back to in-memory counts
-        }
-
-        List<HabitualAlertDto> alerts = new ArrayList<>();
-        for (var entry : counts.entrySet()) {
-            if (entry.getValue() < HABITUAL_THRESHOLD) continue;
-            CorridorState c = corridors.get(entry.getKey());
-            if (c == null || "LIGHT".equals(c.status)) continue;
-            alerts.add(new HabitualAlertDto(
-                    c.areaName,
-                    entry.getValue(),
-                    c.status,
-                    c.estClearMinutes,
-                    estimateLabel(c.estClearMinutes)
-            ));
-        }
-        return alerts;
+    public void recordRide(String email, String route) {
+        jdbc.update("""
+                INSERT INTO user_corridor_rides (user_email, area_name, ride_count, last_ride_ms) VALUES (LOWER(?), ?, 1, ?)
+                ON CONFLICT (user_email, area_name)
+                DO UPDATE SET ride_count = user_corridor_rides.ride_count + 1, last_ride_ms = EXCLUDED.last_ride_ms""",
+                email, corridorOf(route), System.currentTimeMillis());
     }
 
-    /** Cycles traffic intensity for a corridor (for QA / beta testing). */
-    public synchronized TrafficSegmentDto cycleTraffic(String areaName) {
-        String key = areaName == null || areaName.isBlank() ? "SM City Lipa – Ayala Hwy" : corridorForRoute(areaName);
-        CorridorState c = corridors.get(key);
-        if (c == null) return null;
-        switch (c.status) {
-            case "LIGHT" -> { c.status = "MODERATE"; c.estClearMinutes = 9; }
-            case "MODERATE" -> { c.status = "HEAVY"; c.estClearMinutes = 15; }
-            default -> { c.status = "LIGHT"; c.estClearMinutes = 4; }
+    /** Saves measured speeds in one small batch and refreshes the history used for TYPICAL. */
+    @Scheduled(initialDelay = 5_000, fixedDelay = 300_000)
+    public void flush() {
+        Map<Slot, Tally> batch;
+        synchronized (pending) {
+            batch = new HashMap<>(pending);
+            pending.clear();
         }
-        return new TrafficSegmentDto(c.areaName, c.routeName, c.status, colorForStatus(c.status),
-                c.estClearMinutes, estimateLabel(c.estClearMinutes), c.reason, roads.getRoute(c.routeName));
+        try {
+            if (!batch.isEmpty()) {
+                jdbc.batchUpdate("""
+                        INSERT INTO traffic_observations (corridor, weekday, hour, speed_sum, samples) VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT (corridor, weekday, hour) DO UPDATE SET
+                            speed_sum = traffic_observations.speed_sum + EXCLUDED.speed_sum,
+                            samples = traffic_observations.samples + EXCLUDED.samples""",
+                        batch.entrySet().stream().map(e -> new Object[] { e.getKey().corridor(), e.getKey().weekday(),
+                                e.getKey().hour(), e.getValue().sum, e.getValue().n }).toList());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Traffic history not saved, will retry: {}", e.getMessage());
+            synchronized (pending) {
+                batch.forEach((k, v) -> pending.merge(k, v, (a, b) -> { a.sum += b.sum; a.n += b.n; return a; }));
+            }
+            return;
+        }
+        Map<Slot, Tally> loaded = new HashMap<>();
+        jdbc.query("SELECT corridor, weekday, hour, speed_sum, samples FROM traffic_observations", rs -> {
+            Tally t = new Tally();
+            t.sum = rs.getDouble(4);
+            t.n = rs.getLong(5);
+            loaded.put(new Slot(rs.getString(1), rs.getInt(2), rs.getInt(3)), t);
+        });
+        history = loaded;
     }
 }

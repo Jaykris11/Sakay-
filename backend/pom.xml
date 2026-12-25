@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>com.sakaynect</groupId>
-    <artifactId>sakaynect-backend</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
-    <name>sakaynect-backend</name>
-    <description>Sakaynect Java + Spring Boot + Supabase REST API</description>
+    <artifactId>komyut-backend</artifactId>
+    <version>1.0.0</version>
+    <name>komyut-backend</name>
+    <description>Komyut API: live public transport tracking for Lipa City</description>
 
     <properties>
         <java.version>17</java.version>
@@ -25,6 +25,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
 
         <dependency>
@@ -46,6 +51,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Real PostgreSQL for tests and load tests, so neither ever touches Supabase -->
+        <dependency>
+            <groupId>io.zonky.test</groupId>
+            <artifactId>embedded-postgres</artifactId>
+            <version>2.1.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
