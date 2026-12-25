@@ -53,7 +53,7 @@ def path(shape):
     d = ""
     for poly in getattr(shape, "geoms", [shape]):
         for ring in [poly.exterior, *poly.interiors]:
-            d += "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in ring.simplify(.03).coords[:-1]) + "Z"
+            d += "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in ring.simplify(.006).coords[:-1]) + "Z"
     return d
 
 
@@ -98,7 +98,7 @@ def wordmark(ink=INK, hub=BLUE):
 W, H = 300, 290
 PAINT = {"": BLUE, "commuter": BLUE, "driver": RED}
 _shell = soften(unary_union([box(70, 56, 230, 220), box(50, 168, 250, 248)]), 30, 12)
-_grin = soften(unary_union([box(104, 184, 196, 200), Point(150, 186).buffer(46, quad_segs=48).intersection(box(100, 186, 200, 232))]), 7, 0)
+_grin = soften(unary_union([box(104, 180, 196, 186), Point(150, 186).buffer(46, quad_segs=48).intersection(box(100, 186, 200, 232))]), 7, 0)
 _teeth = _grin.difference(unary_union([box(x - 3.5, 170, x + 3.5, 240) for x in (127, 150, 173)]))
 
 
