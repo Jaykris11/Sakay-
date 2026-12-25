@@ -1,16 +1,16 @@
-"""Generates every flat Komyut asset: logo, Jepoy the mascot, scenes, icons and the app icon.
+"""Generates every flat Komyut asset: the jeepney logo, its moving parts, scenes, icons and the app icon.
 The 3D vehicles come from render_vehicles.mjs.
 Run: python brand/tools/build_brand.py   (needs: pip install shapely)"""
 import math
 from pathlib import Path
 from shapely import affinity
-from shapely.geometry import LineString, Point, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "SakaynectApp/Resources"
-BLUE, INK, YELLOW, WHITE = "#1733C9", "#0E1533", "#FFC61A", "#FFFFFF"
-SKY, RED, GREY = "#E3E9FF", "#E8442E", "#B9C2DB"
+BLUE, INK, WHITE = "#0B2265", "#0A0A0A", "#FFFFFF"      # navy, black, white
+SKY, GREY = "#E8EBF3", "#C3CAD9"                       # tints of the navy
 
 
 def p(d, fill="none", w=0, stroke=INK, extra=""):
@@ -57,7 +57,7 @@ def path(shape):
     return d
 
 
-# ------------------------------------------------------------------ logo: komyut in lowercase. The o is a wheel, and its hub is the blue "you are here" dot
+# ------------------------------------------------------------------ logo: komyut in lowercase. It is painted on the side of the jeepney
 T, X = 28, 100            # stroke and x-height; the baseline is y = 0
 band = box(-50, -X, 300, 0)
 
@@ -93,112 +93,96 @@ def wordmark(ink=INK, hub=BLUE):
     return p("".join(path(s) for s in WORD.values()), ink) + dot(round(HUB[0], 2), round(HUB[1], 2), 16, hub)
 
 
-# ------------------------------------------------------------------ Jepoy, on a 300 x 290 canvas: a jeepney from the front, in flat shapes
-# The windshield is his eyes and the grille is his grin. Commuters get headphones; drivers get a red jeepney, a cap and a moustache.
-W, H = 300, 290
-PAINT = {"": BLUE, "commuter": BLUE, "driver": RED}
-_shell = soften(unary_union([box(70, 56, 230, 220), box(50, 168, 250, 248)]), 30, 12)
-_grin = soften(unary_union([box(104, 180, 196, 186), Point(150, 186).buffer(46, quad_segs=48).intersection(box(100, 186, 200, 232))]), 7, 0)
-_teeth = _grin.difference(unary_union([box(x - 3.5, 170, x + 3.5, 240) for x in (127, 150, 173)]))
+# ------------------------------------------------------------------ the jeepney, side on with the word on its body, on a 706 x 276 canvas
+# Commuters see it in navy, drivers in black. body, trim, wheels, hubs and letters:
+JW, JH = 706, 276
+PAINT = {"commuter": (BLUE, INK, INK, WHITE, WHITE), "driver": (INK, BLUE, INK, WHITE, WHITE), "ghost": (GREY, GREY, GREY, SKY, SKY), "reversed": (WHITE, WHITE, WHITE, BLUE, BLUE)}
+FRONT, REAR, AXLE = 120, 600, 224      # wheel centres
+LX, LY, LK = 172, 54, .73              # where the word sits
 
 
-def shell(role):
-    tyres = rect(72, 226, 40, 44, 13, INK) + rect(188, 226, 40, 44, 13, INK)
-    mirrors = "" if role == "commuter" else rect(38, 98, 20, 46, 10, INK) + rect(242, 98, 20, 46, 10, INK) + p("M50 124 H80 M250 124 H220", w=9)
-    roof = rect(56, 42, 188, 36, 18, INK)
-    eyes = dot(113, 122, 39, WHITE) + dot(187, 122, 39, WHITE)
-    return tyres + mirrors + p(path(_shell), PAINT[role]) + roof + eyes + dot(76, 204, 13, YELLOW) + dot(224, 204, 13, YELLOW) + p(path(_teeth), WHITE)
+def quad(a, b, c, n=16):
+    return [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]) for t in (i / n for i in range(n + 1))]
 
 
-def pupils(dx=0, dy=0):
-    return dot(119 + dx, 124 + dy, 18, INK) + dot(181 + dx, 124 + dy, 18, INK)
+def shell(paint, end=696, rear=REAR):
+    """Body, roof, route sign and bumper. The wheel arches are real holes, so it works on any background."""
+    body = Polygon([(146, 46), *quad((end - 12, 46), (end, 46), (end, 58)), (end, 222), (20, 222), *quad((20, 150), (20, 128), (42, 126)), (120, 118)])
+    for x in (FRONT, rear):
+        body = body.difference(Point(x, AXLE).buffer(48, quad_segs=48))
+    return p(path(body), paint[0]) + rect(106, 16, end - 106, 20, 10, paint[1]) + rect(88, 8, 86, 30, 8, paint[1]) + rect(8, 200, 40, 18, 9, paint[1])
 
 
-def shut(role, happy=False):
-    """Eyelids in his own paint over the whites."""
-    lids = dot(113, 122, 42, PAINT[role]) + dot(187, 122, 42, PAINT[role])
-    return lids + p("M93 130 Q113 104 133 130 M167 130 Q187 104 207 130" if happy else "M93 122 Q113 140 133 122 M167 122 Q187 140 207 122", w=11, stroke=WHITE)
+def wheel(x, y, paint):
+    nuts = "".join(dot(round(x + 8.6 * math.cos(math.radians(a)), 2), round(y + 8.6 * math.sin(math.radians(a)), 2), 2.5, paint[2]) for a in range(0, 360, 72))
+    return dot(x, y, 39, paint[2]) + dot(x, y, 15, paint[3]) + nuts      # the nuts are what you see turning
 
 
-def costume(role):
-    if role == "commuter":
-        return p("M50 122 V100 C50 4 250 4 250 100 V122", w=15, stroke=RED) + rect(32, 98, 36, 62, 17, RED) + rect(232, 98, 36, 62, 17, RED)
-    if role == "driver":
-        cap = p("M66 62 C66 4 234 4 234 62 Z", INK) + rect(44, 52, 212, 26, 13, INK) + dot(150, 38, 13, YELLOW)
-        return cap + p("M150 170 C138 156 112 158 106 172 C102 182 90 182 86 174 C86 200 134 204 150 186 C166 204 214 200 214 174 C210 182 198 182 194 172 C188 158 162 156 150 170 Z", INK)
-    return ""
+def letter(n, ink):
+    return g(p(path(WORD[n]), ink) + (dot(round(HUB[0], 2), round(HUB[1], 2), 16, ink) if n == "o" else ""), LX, LY, LK)
 
 
-def mirrored(inner):
-    return f'<g transform="translate({W} 0) scale(-1 1)">{inner}</g>'
+def jeep(role="commuter"):
+    c = PAINT[role]
+    return shell(c) + "".join(letter(n, c[4]) for n in WORD) + wheel(FRONT, AXLE, c) + wheel(REAR, AXLE, c)
 
 
-def arm(d, x, y, role="", hand=19):
-    return p(d, w=19, stroke=INK) + dot(x, y, hand, INK)
+SW = 366
 
 
-HIP_L = arm("M58 216 C36 218 28 230 34 242", 36, 244)
-PHONE = g(rect(-19, -34, 38, 66, 9, INK) + rect(-13, -26, 26, 46, 4, YELLOW) + dot(0, -4, 6, BLUE), 268, 206, 1, 10)
-STEER = p("M56 214 m-34 0 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 M24 214 H88 M56 214 V246", w=11)
-ARMS = {"commuter": HIP_L + arm("M244 216 C258 218 266 226 266 232", 262, 236) + PHONE + dot(256, 226, 10, INK),
-        "driver": g(STEER, -4, 18, .94) + dot(24, 214, 17, INK) + arm("M244 216 C268 212 276 194 271 172", 270, 164) + rect(262, 130, 16, 34, 8, INK)}
-ARM_L = {"commuter": HIP_L, "driver": g(STEER, -4, 18, .94) + dot(24, 214, 17, INK)}
-OPEN = dot(0, 0, 17, INK) + rect(-17, -34, 9.5, 36, 4.7, INK) + rect(-4.7, -40, 9.5, 40, 4.7, INK) + rect(7.5, -34, 9.5, 36, 4.7, INK) + p("M-12 6 L-26 -6", w=10)
-WAVE = p("M244 214 C270 208 276 186 268 158", w=19) + g(OPEN, 266, 146, 1, 8)
-_over = p("M56 212 C22 200 22 160 74 146", w=19) + g(OPEN, 96, 136, 1.55, 48)
-HANDS_OVER = _over + mirrored(_over)
-
-
-def jepoy(role="commuter", look=(0, 0), closed=None, arms=None):
-    return shell(role) + (shut(role, closed == "happy") if closed else pupils(*look)) + costume(role) + (ARMS.get(role, "") if arms is None else arms)
+def short(role="commuter"):
+    """The same jeepney cut down to the k, for small and square places."""
+    c, k = PAINT[role], WORD["k"]
+    a = .78
+    x0, y0, x1, y1 = k.bounds
+    return shell(c, 356, 270) + g(p(path(k), c[4]), 251 - (x0 + x1) / 2 * a, 109 - (y0 + y1) / 2 * a, a) + wheel(FRONT, AXLE, c) + wheel(270, AXLE, c)
 
 
 # ------------------------------------------------------------------ scenes: one little story each, 320 x 200
 def scene(*parts):
-    return svg(320, 200, p("M46 120 C24 70 78 26 140 34 C186 12 268 26 286 82 C304 132 262 176 206 176 H98 C72 176 56 150 46 120 Z", SKY), rect(24, 174, 272, 6, 3, INK), *parts)
-
-
-def zed(x, y, s):
-    return p(f"M{x} {y} H{x + s} L{x} {y + s} H{x + s}", w=5.5, stroke=BLUE)
+    return svg(320, 200, p("M46 120 C24 70 78 26 140 34 C186 12 268 26 286 82 C304 132 262 176 206 176 H98 C72 176 56 150 46 120 Z", SKY), rect(24, 174, 272, 5, 2.5, INK), *parts)
 
 
 def signpost(x):
-    return rect(x - 4, 80, 8, 96, 4, INK) + rect(x - 25, 46, 50, 42, 12, YELLOW) + rect(x - 13, 56, 26, 18, 5, INK) + dot(x - 7, 77, 4, INK) + dot(x + 7, 77, 4, INK)
+    return rect(x - 4, 80, 8, 96, 4, INK) + rect(x - 25, 42, 50, 46, 12, BLUE) + rect(x - 13, 53, 26, 18, 4, WHITE) + dot(x - 7, 76, 4, WHITE) + dot(x + 7, 76, 4, WHITE)
 
 
-def pin(x, y, k=1.0, fill=RED):
-    return g(p("M0 0 C-6 -16 -21 -22 -21 -39 A21 21 0 1 1 21 -39 C21 -22 6 -16 0 0 Z", fill) + dot(0, -39, 9, WHITE), x, y, k)
+def pin(x, y, k=1.0, fill=BLUE, inside=None):
+    return g(p("M0 0 C-6 -16 -21 -22 -21 -39 A21 21 0 1 1 21 -39 C21 -22 6 -16 0 0 Z", fill) + (inside or dot(0, -39, 9, WHITE)), x, y, k)
+
+
+PERSON = dot(0, -44, 5.5, WHITE) + p("M-10.5 -28 C-10.5 -41 10.500 -41 10.5 -28 Z", WHITE)
 
 
 def cloud(x, y, k=1.0):
     return g(p("M0 20 Q-2 6 12 6 Q18 -8 34 0 Q50 -4 52 12 Q64 14 62 24 Q60 30 52 30 H10 Q0 30 0 20 Z", WHITE), x, y, k)
 
 
-CHEER = WAVE + mirrored(WAVE)
-C, D = "commuter", "driver"
-
-
-def act(role, x, k=.52, **kw):
+def act(role, x, k=.3):
     """Standing on the road at x."""
-    return g(jepoy(role, **kw), x, round(176 - 269 * k, 1), k)
+    return g(jeep(role), x, round(174.5 - 263 * k, 1), k)
 
 
-BURST = p("M56 62 l9 13 M264 62 l-9 13 M38 106 l15 4 M282 106 l-15 4", w=7, stroke=YELLOW)
+def tick(x, y, k=1.0):
+    return g(dot(0, 0, 21, BLUE) + p("M-9 0 l6.500 7 l12 -13.500", w=6, stroke=WHITE), x, y, k)
+
+
+SPEED = p("M262 112 H292 M270 130 H304 M262 148 H286", w=5, stroke=INK)
 SCENES = {
-    "no_vehicles": lambda: scene(cloud(52, 48), signpost(262), act(C, 66, look=(12, 0))),
-    "no_friends": lambda: scene(act(C, 14, .5, look=(12, 0), arms=ARM_L[C] + WAVE), act(D, 156, .5, look=(-12, 0), arms=mirrored(HIP_L) + mirrored(WAVE))),
-    "offline": lambda: scene(cloud(236, 50), zed(226, 40, 13), zed(246, 18, 18), act(C, 74, closed="tired")),
-    "no_commuters": lambda: scene(signpost(50), act(D, 98, look=(-12, 0))),
-    "checking": lambda: scene(act(D, 34, look=(12, 4), arms=ARM_L[D]), g(rect(0, 0, 70, 92, 12, WHITE) + rect(20, -8, 30, 16, 8, YELLOW) + p("M14 30 l6 6 l11 -12 M14 56 l6 6 l11 -12", w=6, stroke=BLUE) + p("M42 32 H57 M42 58 H57 M16 78 H57", w=6, stroke=GREY), 210, 58, 1, 6)),
-    "location": lambda: scene(pin(246, 172, 1.7), act(D, 40, look=(12, 0))),
-    "goodbye": lambda: scene(act(C, 80, closed="happy", arms=ARM_L[C] + WAVE)),
-    "goodbye_driver": lambda: scene(act(D, 80, closed="happy", arms=ARM_L[D] + WAVE)),
-    "success": lambda: scene(BURST, act(C, 82, closed="happy", arms=CHEER)),
-    "approved": lambda: scene(BURST, act(D, 82, closed="happy", arms=CHEER)),
+    "no_vehicles": lambda: scene(cloud(196, 48), signpost(70), act("ghost", 104, .25)),
+    "no_friends": lambda: scene(p("M104 166 C130 120 190 120 216 166", w=5, stroke=INK, extra=' stroke-dasharray="1 12"'), pin(104, 170, 1.75, BLUE, PERSON), pin(216, 170, 1.75, INK, PERSON)),
+    "offline": lambda: scene(act("ghost", 60), p("M138 62 Q160 42 182 62 M147 74 Q160 62 173 74", w=6, stroke=INK) + dot(160, 84, 4.5, INK) + p("M138 88 L184 42", w=6, stroke=INK)),
+    "no_commuters": lambda: scene(cloud(150, 44), signpost(52), act("driver", 92, .27)),
+    "checking": lambda: scene(act("driver", 28, .24), g(rect(0, 0, 70, 92, 10, WHITE) + rect(20, -8, 30, 16, 6, BLUE) + p("M14 30 l6 6 l11 -12 M14 56 l6 6 l11 -12", w=6, stroke=BLUE) + p("M42 32 H57 M42 58 H57 M16 78 H57", w=6, stroke=GREY), 214, 62)),
+    "location": lambda: scene(act("driver", 30, .27), pin(256, 170, 1.9)),
+    "goodbye": lambda: scene(act("commuter", 42), SPEED),
+    "goodbye_driver": lambda: scene(act("driver", 42), SPEED),
+    "success": lambda: scene(cloud(74, 48), act("commuter", 54), pin(236, 84, 1.0)),
+    "approved": lambda: scene(act("driver", 54), tick(226, 66, 1.25)),
 }
 
 
-# ------------------------------------------------------------------ icons: chunky line, solid with a yellow spark when active
+# ------------------------------------------------------------------ icons: chunky line, solid navy when active
 def line(d, extra=""):
     return lambda c: svg(24, 24, f'<g fill="none" stroke="{c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="{d}"/>{extra}</g>')
 
@@ -222,15 +206,15 @@ ICONS = {
 }
 
 
-def solid(body, spark):
+def solid(body, spark=""):
     return svg(24, 24, body, spark)
 
 
 ACTIVE = {
-    "map": solid(p("M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4z", BLUE, 2.3, BLUE) + p("M9 5v11.500M15 7.500V19", w=1.6, stroke=WHITE), dot(18, 5, 4, YELLOW)),
-    "friends": solid(p("M3.500 20v-1.500a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4V20z", BLUE, 2.3, BLUE) + dot(9.5, 7.5, 4.6, BLUE) + p("M21 20v-1.500a4 4 0 0 0-3-3.800", w=2.3, stroke=BLUE), dot(18, 7, 3.6, YELLOW)),
-    "profile": solid(p("M4.500 20.500a7.500 7.500 0 0 1 15 0z", BLUE, 2.3, BLUE) + dot(12, 8, 5, BLUE), dot(18.5, 5, 3.4, YELLOW)),
-    "traffic": solid(rect(5.9, 1.4, 12.2, 21.2, 4, BLUE), dot(12, 6.5, 2.1, "#FF7A66") + dot(12, 12, 2.1, YELLOW) + dot(12, 17.5, 2.1, "#5BE08F")),
+    "map": solid(p("M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4z", BLUE, 2.3, BLUE) + p("M9 5v11.500M15 7.500V19", w=1.6, stroke=WHITE)),
+    "friends": solid(p("M3.500 20v-1.500a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4V20z", BLUE, 2.3, BLUE) + dot(9.5, 7.5, 4.6, BLUE) + p("M21 20v-1.500a4 4 0 0 0-3-3.800", w=2.3, stroke=BLUE), dot(18, 7, 3.6, BLUE)),
+    "profile": solid(p("M4.500 20.500a7.500 7.500 0 0 1 15 0z", BLUE, 2.3, BLUE) + dot(12, 8, 5, BLUE)),
+    "traffic": solid(rect(5.9, 1.4, 12.2, 21.2, 4, BLUE), dot(12, 6.5, 2.1, WHITE) + dot(12, 12, 2.1, WHITE) + dot(12, 17.5, 2.1, WHITE)),
 }
 
 
@@ -239,42 +223,26 @@ def save(path, s):
     path.write_text(s, encoding="utf-8", newline="\n")
 
 
-def lockup(ink=INK, hub=BLUE):
-    """Jepoy beside the word, the main logo."""
-    return g(jepoy(""), 0, 5, .66) + g(wordmark(ink, hub), 192, 22, .92)
-
-
-LOCK_W, LOCK_H = round(200 + WORD_W * .92), 200
-
-
 def main():
     logo, img = ROOT / "brand/logo", APP / "Images"
-    for name, back, ink, hub in (("primary", None, INK, BLUE), ("on-yellow", YELLOW, INK, BLUE), ("on-ink", INK, WHITE, YELLOW)):
-        art = lockup(ink, hub) if name != "on-ink" else g(wordmark(ink, hub), 100, 0)
-        save(logo / f"komyut-{name}.svg", svg(LOCK_W + 80, LOCK_H + 80, rect(0, 0, LOCK_W + 80, LOCK_H + 80, 0, back) if back else "", g(art, 40, 40)))
+    save(logo / "komyut-primary.svg", svg(JW, JH, jeep()))
+    save(logo / "komyut-driver.svg", svg(JW, JH, jeep("driver")))
+    save(logo / "komyut-on-navy.svg", svg(JW + 80, JH + 80, rect(0, 0, JW + 80, JH + 80, 0, BLUE), g(jeep("reversed"), 40, 40)))
     save(logo / "komyut-word.svg", svg(WORD_W, WORD_H, wordmark()))
-    save(img / "logo_word.svg", svg(WORD_W, WORD_H, wordmark()))
-    # the same word letter by letter on one canvas, for LogoStage.cs
-    for n, s in WORD.items():
-        save(img / f"logo_{n}.svg", svg(WORD_W, WORD_H, p(path(s), INK)))
-    save(img / "logo_hub.svg", svg(WORD_W, WORD_H, dot(round(HUB[0], 2), round(HUB[1], 2), 16, BLUE)))
-    print("word", WORD_W, WORD_H, "centres", {n: round(s.centroid.x / WORD_W, 4) for n, s in WORD.items()}, "hub", HUB)
-    save(APP / "Splash/splash.svg", svg(120, 120, g(p(path(WORD["o"]), INK) + dot(*HUB, 16, BLUE), 60 - HUB[0], 60 - HUB[1])))
-    # the face fills the icon and runs off the bottom, so it still reads at 24 pixels
-    icon = svg(120, 120, rect(0, 0, 120, 120, 28, YELLOW), f'<clipPath id="tile"><rect width="120" height="120" rx="28"/></clipPath><g clip-path="url(#tile)">{g(jepoy(""), -15, 1, .5)}</g>')
+    # the jeepney in parts that share one canvas, for Jeep.cs: bodies, letters and one wheel
+    for r in ("commuter", "driver"):
+        save(img / f"jeep_{r}.svg", svg(JW, JH, shell(PAINT[r])))
+    for n in WORD:
+        save(img / f"jeep_l_{n}.svg", svg(JW, JH, letter(n, WHITE)))
+    save(img / "jeep_wheel.svg", svg(96, 96, wheel(48, 48, PAINT["commuter"])))
+    print("letter centres", {n: round((LX + LK * s.centroid.x) / JW, 4) for n, s in WORD.items()})
+    save(APP / "Splash/splash.svg", svg(120, 120, wheel(60, 60, PAINT["commuter"])))
+    icon = svg(120, 120, rect(0, 0, 120, 120, 28, WHITE), g(short(), 5.1, 20, .3))
     save(img / "komyut_mark.svg", icon)
     save(logo / "komyut-mark.svg", icon)
-    save(APP / "AppIcon/appicon.svg", svg(456, 456, rect(0, 0, 456, 456, 0, YELLOW)))
-    save(APP / "AppIcon/appiconfg.svg", svg(456, 456, g(jepoy(""), 48, 76, 1.2)))
-    # Jepoy in layers that share one canvas, for the animated control
-    layers = {"eyes": pupils(), "wave": WAVE, "hands": HANDS_OVER}
-    for r, n in ((C, C), (D, D), ("", "plain")):
-        layers |= {f"{n}_body": shell(r), f"{n}_blink": shut(r), f"{n}_happy": shut(r, True), f"{n}_top": costume(r)}
-    for r in (C, D):
-        layers |= {f"{r}_arms": ARMS[r], f"{r}_arm_l": ARM_L[r]}
-    for name, art in layers.items():
-        save(img / f"jepoy_{name}.svg", svg(W, H, art))
-    save(img / "komyut_commuter.svg", svg(96, 96, dot(48, 48, 46, YELLOW), p("M20 80 Q22 54 48 54 Q74 54 76 80 Q64 94 48 94 Q32 94 20 80 Z", BLUE), dot(48, 36, 17, INK)))
+    save(APP / "AppIcon/appicon.svg", svg(456, 456, rect(0, 0, 456, 456, 0, WHITE)))
+    save(APP / "AppIcon/appiconfg.svg", svg(456, 456, g(short(), 228 - SW * .4, 228 - 138 * .8, .8)))
+    save(img / "komyut_commuter.svg", svg(96, 96, dot(48, 48, 46, SKY), p("M20 80 Q22 54 48 54 Q74 54 76 80 Q64 94 48 94 Q32 94 20 80 Z", BLUE), dot(48, 36, 15, INK)))
     for n, make in SCENES.items():
         save(img / f"scene_{n}.svg", make())
     for n, make in ICONS.items():

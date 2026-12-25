@@ -3,25 +3,24 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:c="clr-namespace:SakaynectApp.Controls"
              x:Class="SakaynectApp.Pages.LoginPage"
-             BackgroundColor="{StaticResource Yellow}">
+             BackgroundColor="White">
     <Grid>
-        <!-- the sheet's white reaches the bottom of tall screens -->
-        <BoxView Color="White" HeightRequest="160" VerticalOptions="End" />
         <ScrollView x:Name="Scroll" BackgroundColor="Transparent">
             <Grid RowDefinitions="Auto,*">
-                <Grid HeightRequest="256" IsClippedToBounds="True" BackgroundColor="{StaticResource Yellow}">
-                    <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="230" HeightRequest="230" HorizontalOptions="End" VerticalOptions="Start" TranslationX="86" TranslationY="-92" />
-                    <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="260" HeightRequest="260" HorizontalOptions="Start" VerticalOptions="End" TranslationX="-128" TranslationY="118" />
-                    <Image Source="logo_word.png" WidthRequest="134" HeightRequest="40" Margin="22,18,0,0" VerticalOptions="Start" HorizontalOptions="Start" SemanticProperties.Description="Komyut" />
-                    <c:Jepoy x:Name="Mascot" WidthRequest="206" HeightRequest="199" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,-14" />
-                    <Border x:Name="Bubble" BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 16,16,4,16" Padding="12,6" HorizontalOptions="Center" VerticalOptions="Start" TranslationX="132" Margin="0,30,0,0" AnchorX="0" AnchorY="1">
-                        <Label x:Name="BubbleText" FontFamily="SemiBold" FontSize="14" />
+                <Grid HeightRequest="216" IsClippedToBounds="True">
+                    <BoxView Color="{StaticResource Ink}" HeightRequest="4" CornerRadius="2" VerticalOptions="End" Margin="24,0,24,13" />
+                    <c:Jeep x:Name="Logo" Size="300" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,12" />
+                    <Border x:Name="Bubble" BackgroundColor="{StaticResource BlueSoft}" StrokeThickness="0" StrokeShape="RoundRectangle 16,16,4,16" Padding="12,6" HorizontalOptions="Center" VerticalOptions="Start" TranslationX="-84" Margin="0,30,0,0" AnchorX="0" AnchorY="1">
+                        <Label x:Name="BubbleText" FontFamily="SemiBold" FontSize="14" TextColor="{StaticResource Blue}" />
                     </Border>
                 </Grid>
 
-                <Border x:Name="Sheet" Grid.Row="1" Margin="0,-28,0,0" BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 32,32,0,0">
+                <Border x:Name="Sheet" Grid.Row="1" BackgroundColor="White" StrokeThickness="0">
                     <VerticalStackLayout x:Name="Form" Padding="24,24,24,28" Spacing="14" MaximumWidthRequest="480">
-                        <Label x:Name="Heading" FontFamily="Display" FontSize="28" SemanticProperties.HeadingLevel="Level1" />
+                        <VerticalStackLayout Spacing="2">
+                            <Label x:Name="Heading" FontFamily="Display" FontSize="28" SemanticProperties.HeadingLevel="Level1" />
+                            <Label Text="See the traffic in Lipa before you leave." Style="{StaticResource Small}" FontSize="16" />
+                        </VerticalStackLayout>
 
                         <Border StrokeThickness="0" StrokeShape="RoundRectangle 25" BackgroundColor="{StaticResource Surface}" Padding="4">
                             <Grid x:Name="Tabs" ColumnDefinitions="*,*" SizeChanged="OnTabsSized">
@@ -39,14 +38,14 @@
                             <Border x:Name="NameBox" Style="{StaticResource Field}">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                     <Image Source="ic_profile.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
-                                    <Entry x:Name="NameEntry" Grid.Column="1" Placeholder="Full name" ReturnType="Next" Keyboard="Text" MaxLength="120" Completed="OnNameDone" TextChanged="OnTyping" SemanticProperties.Description="Full name" />
+                                    <Entry x:Name="NameEntry" Grid.Column="1" Placeholder="Full name" ReturnType="Next" Keyboard="Text" MaxLength="120" Completed="OnNameDone" SemanticProperties.Description="Full name" />
                                 </Grid>
                             </Border>
                         </VerticalStackLayout>
                         <Border x:Name="EmailBox" Style="{StaticResource Field}">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                     <Image Source="ic_mail.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
-                                    <Entry x:Name="EmailEntry" Grid.Column="1" Placeholder="Email" ReturnType="Next" Keyboard="Email" MaxLength="150" IsSpellCheckEnabled="False" Completed="OnEmailDone" TextChanged="OnTyping" SemanticProperties.Description="Email" />
+                                    <Entry x:Name="EmailEntry" Grid.Column="1" Placeholder="Email" ReturnType="Next" Keyboard="Email" MaxLength="150" IsSpellCheckEnabled="False" Completed="OnEmailDone" SemanticProperties.Description="Email" />
                                 </Grid>
                             </Border>
                         <VerticalStackLayout Spacing="5">
@@ -70,7 +69,7 @@
                             <Border x:Name="PlateBox" Style="{StaticResource Field}">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                     <Image Source="ic_plate.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
-                                    <Entry x:Name="PlateEntry" Grid.Column="1" Placeholder="Plate number" MaxLength="15" TextTransform="Uppercase" IsSpellCheckEnabled="False" TextChanged="OnTyping" SemanticProperties.Description="Plate number" />
+                                    <Entry x:Name="PlateEntry" Grid.Column="1" Placeholder="Plate number" MaxLength="15" TextTransform="Uppercase" IsSpellCheckEnabled="False" SemanticProperties.Description="Plate number" />
                                 </Grid>
                             </Border>
                             <Label Text="Komyut checks every new driver before they can go live." Style="{StaticResource Small}" Margin="18,0,0,0" />

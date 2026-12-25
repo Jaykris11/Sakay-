@@ -65,7 +65,7 @@ public static class Pop
             stack.Add(no);
         }
         var card = new Border { Content = stack, BackgroundColor = Colors.White, StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 28 }, Padding = new Thickness(22, 18, 22, 16), WidthRequest = Math.Min(360, root.Width - 40), HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-        var scrim = new BoxView { Color = Color.FromArgb("#0E1533"), Opacity = 0 };
+        var scrim = new BoxView { Color = Color.FromArgb("#0A0A0A"), Opacity = 0 };
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) => Close(false);
         scrim.GestureRecognizers.Add(tap);
@@ -104,7 +104,7 @@ public static class Pop
         row.Add(new Label { Text = text, TextColor = Colors.White, FontFamily = "SemiBold", FontSize = 15, VerticalOptions = LayoutOptions.Center }, 1);
         var toast = new Border
         {
-            Content = row, BackgroundColor = Color.FromArgb("#0E1533"), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 22 },
+            Content = row, BackgroundColor = Color.FromArgb("#0A0A0A"), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 22 },
             Padding = new Thickness(8, 7, 18, 7), Margin = new Thickness(16, 74, 16, 0), VerticalOptions = LayoutOptions.Start, HorizontalOptions = LayoutOptions.Center, InputTransparent = true
         };
         _toast = toast;

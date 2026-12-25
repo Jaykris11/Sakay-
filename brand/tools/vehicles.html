@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 await document.fonts.load('80px Sign');
 
-const C = { blue: 0x1733C9, yellow: 0xFFC61A, cream: 0xFFF6E3, plum: 0xC01F6E, teal: 0x0B8791, red: 0xE8442E, ink: 0x0E1533 };
+const C = { navy: 0x0B2470, white: 0xFFFFFF, black: 0x15171C };   // navy is lifted a little so it still reads as blue in shade
 const paint = (c, rough = .32) => new T.MeshPhysicalMaterial({ color: c, roughness: rough, metalness: .05, clearcoat: .8, clearcoatRoughness: .2 });
 const chrome = new T.MeshStandardMaterial({ color: 0xE4E9F2, metalness: .95, roughness: .18 });
 const glass = new T.MeshPhysicalMaterial({ color: 0x1B2A52, roughness: .08, metalness: .2, clearcoat: 1 });
@@ -24,10 +24,10 @@ function kit() {
   const cyl = (r, len, mat, x, y, z, axis = 'z', r2 = r) => add(new T.CylinderGeometry(r, r2, len, 28), mat, x, y, z, axis === 'z' ? [Math.PI / 2, 0, 0] : axis === 'x' ? [0, 0, -Math.PI / 2] : [0, 0, 0]);
   const ball = (r, mat, x, y, z, s) => { const m = add(new T.SphereGeometry(r, 24, 16), mat, x, y, z); if (s) m.scale.set(...s); return m; };
   const wheel = (x, z, r = .42, w = .28) => { cyl(r, w, rubber, x, r, z); cyl(r * .55, w + .03, chrome, x, r, z); };
-  const sign = (text, w, h, x, y, z, bg = '#FFC61A') => {
+  const sign = (text, w, h, x, y, z, bg = '#FFFFFF') => {
     const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
     const k = c.getContext('2d'); k.fillStyle = bg; k.fillRect(0, 0, c.width, c.height);
-    k.fillStyle = '#0E1533'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.fillStyle = '#0A0A0A'; k.textAlign = 'center'; k.textBaseline = 'middle';
     let s = c.height * .95; do k.font = `${s -= 2}px Sign`; while (k.measureText(text).width > 480); k.fillText(text, 256, c.height * .54);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
     const m = add(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: .5 }), x, y, z, [0, Math.PI / 2, 0]); m.castShadow = false;
@@ -36,7 +36,7 @@ function kit() {
 }
 
 function jeepney() {
-  const { g, add, box, cyl, ball, wheel, sign } = kit(), body = paint(C.blue), yel = paint(C.yellow), cream = paint(C.cream), red = paint(C.red);
+  const { g, add, box, cyl, ball, wheel, sign } = kit(), body = paint(C.navy), yel = paint(C.white), cream = paint(C.white), red = paint(C.black);
   box(-3.0, 1.15, .5, 1.28, -1, 1, body, .1);                                 // passenger body
   box(-2.95, 1.05, 1.2, 1.9, -.92, .92, glass, .05);                          // open sides
   for (const s of [-1, 1]) {
@@ -72,7 +72,7 @@ function jeepney() {
 }
 
 function tricycle() {
-  const { g, add, box, cyl, ball, wheel, sign } = kit(), body = paint(C.plum), yel = paint(C.yellow), cream = paint(C.cream), ink = paint(C.ink, .5), skin = new T.MeshStandardMaterial({ color: 0xB97A50, roughness: .8 });
+  const { g, add, box, cyl, ball, wheel, sign } = kit(), body = paint(C.black), yel = paint(C.white), cream = paint(C.white), ink = paint(C.navy, .5), skin = new T.MeshStandardMaterial({ color: 0xB97A50, roughness: .8 });
   // sidecar on the right
   box(-1.25, .95, .35, 1.0, 0, 1.3, body, .16); box(-1.15, .75, .95, 1.55, .05, 1.25, glass, .06);
   for (const x of [-1.15, -.25, .72]) for (const z of [.04, 1.26]) box(x - .05, x + .05, .95, 1.6, z - .05, z + .05, cream, .03);
@@ -97,7 +97,7 @@ function tricycle() {
 }
 
 function bus() {
-  const { g, box, cyl, ball, wheel, sign } = kit(), body = paint(C.teal), yel = paint(C.yellow), cream = paint(C.cream);
+  const { g, box, cyl, ball, wheel, sign } = kit(), body = paint(C.white), yel = paint(C.navy), cream = paint(C.white);
   box(-4, 4, .42, 1.5, -1.2, 1.2, body, .16); box(-3.96, 3.94, 1.3, 2.75, -1.18, 1.18, cream, .22);
   for (const s of [-1, 1]) {
     box(-3.75, 3.2, 1.45, 2.3, s * 1.17 - .03, s * 1.17 + .03, glass, .03);
@@ -109,8 +109,8 @@ function bus() {
   }
   box(3.88, 4.0, 1.32, 2.36, -1.05, 1.05, windscreen, .08);
   box(3.86, 4.0, 2.38, 2.72, -.85, .85, yel, .05); sign('KOMYUT', 1.5, .28, 4.005, 2.55, 0);
-  box(-3.98, 3.98, .36, .5, -1.22, 1.22, paint(C.ink, .6), .06);
-  box(-3.6, 3.5, 2.735, 2.775, -.14, .14, yel, .015); for (const z of [-.75, .75]) box(-3.6, 3.5, 2.735, 2.77, z - .2, z + .2, body, .015);
+  box(-3.98, 3.98, .36, .5, -1.22, 1.22, paint(C.black, .6), .06);
+  box(-3.6, 3.5, 2.735, 2.775, -.14, .14, yel, .015); for (const z of [-.75, .75]) box(-3.6, 3.5, 2.735, 2.77, z - .2, z + .2, yel, .015);
   box(-2.4, -.9, 2.74, 3.0, -.55, .55, cream, .1); box(1.0, 1.9, 2.74, 2.9, -.45, .45, cream, .07);
   for (const x of [-2, -1.3]) cyl(.22, .03, chrome, x, 3.01, 0, 'y');
   return g;
@@ -123,7 +123,7 @@ document.body.append(R.domElement);
 const scene = new T.Scene(); scene.environment = new T.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .62;
 const sun = new T.DirectionalLight(0xFFF6E8, 1.9); sun.position.set(-3, 12, 2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 7; sun.shadow.bias = -.0005; sun.shadow.normalBias = .02;
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 }); scene.add(sun);
-const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: .26, color: 0x0E1533 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: .26, color: 0x0A0A0A })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 // draws at 3x and averages down, so small sprites have clean edges
 function shot(ctx, x, y, w, h, camera) {

@@ -9,7 +9,8 @@ Tests run against a temporary PostgreSQL built from the files in `sql/`, never y
 Checked by hand on 25 December 2026 against the load test server. There are no automated UI tests.
 
 - **Windows:** sign-in, map, traffic, vehicle details, follow, search, friends, sharing, driver screens, lost connection.
-- **Windows, after the Jepoy redesign:** intro, login, registration form, zoom, pop-ups, driver requests, live approval, repeated sign-out, and the full demo: tracking, crowds, traffic, friends, choosing a starting place, the Ibaan route, a driver going live.
+- **Windows, earlier design:** intro, login, registration form, zoom, pop-ups, driver requests, live approval, repeated sign-out, and the full demo: tracking, crowds, traffic, friends, choosing a starting place, the Ibaan route, a driver going live.
+- **Windows, jeepney logo and traffic first:** intro, both logins, form error, home as commuter and as driver, traffic headline changing with the demo, pop-up, friends, profile, a driver waiting for approval.
 - **Android 16 emulator, Release build, before the redesign:** sign-in, location permission, vehicle list and details, dragging the sheet, friends, profile, a driver staying live in the background, going offline, app icon.
 - **Not checked:** the redesigned screens on Android (they build but were not run), a physical phone, battery use, real GPS on the road, older Android versions, a screen reader. The emulator ran short of memory and showed "Komyut isn't responding" once while starting, so watch for that on a real phone.
 

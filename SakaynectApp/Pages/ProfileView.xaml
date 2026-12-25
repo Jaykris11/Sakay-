@@ -6,11 +6,10 @@
              BackgroundColor="White">
     <ScrollView>
         <VerticalStackLayout Padding="16,16,16,32" Spacing="18" MaximumWidthRequest="640">
-            <Border BackgroundColor="{StaticResource Yellow}" StrokeThickness="0" StrokeShape="RoundRectangle 26">
+            <Border BackgroundColor="{StaticResource BlueSoft}" StrokeThickness="0" StrokeShape="RoundRectangle 26">
                 <Grid HeightRequest="132">
-                    <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="190" HeightRequest="190" HorizontalOptions="End" VerticalOptions="Start" TranslationX="46" TranslationY="-22" />
-                    <c:Jepoy x:Name="Mascot" WidthRequest="136" HeightRequest="131" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,8,-10" />
-                    <VerticalStackLayout VerticalOptions="Center" Margin="20,0,150,0">
+                    <c:Jeep x:Name="Logo" Size="150" HorizontalOptions="End" VerticalOptions="Center" Margin="0,0,16,0" />
+                    <VerticalStackLayout VerticalOptions="Center" Margin="20,0,178,0">
                         <Label x:Name="NameText" FontFamily="Display" FontSize="22" MaxLines="2" LineBreakMode="TailTruncation" SemanticProperties.HeadingLevel="Level1" />
                         <Label x:Name="EmailText" FontSize="14" LineBreakMode="TailTruncation" />
                         <Label x:Name="RoleText" FontFamily="SemiBold" FontSize="14" />
@@ -27,7 +26,7 @@
                         <Label Text="Driver requests" Style="{StaticResource Strong}" />
                         <Label x:Name="RequestsText" Text="Approve or decline drivers" Style="{StaticResource Small}" />
                     </VerticalStackLayout>
-                    <Border x:Name="RequestsBadge" Grid.Column="2" IsVisible="False" BackgroundColor="#E8442E" StrokeThickness="0" StrokeShape="RoundRectangle 13" MinimumWidthRequest="26" HeightRequest="26" Padding="8,0" VerticalOptions="Center">
+                    <Border x:Name="RequestsBadge" Grid.Column="2" IsVisible="False" BackgroundColor="#0B2265" StrokeThickness="0" StrokeShape="RoundRectangle 13" MinimumWidthRequest="26" HeightRequest="26" Padding="8,0" VerticalOptions="Center">
                         <Label x:Name="RequestsCount" TextColor="White" FontFamily="Bold" FontSize="14" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
                     <Image Grid.Column="3" Source="ic_next.png" WidthRequest="20" HeightRequest="20" />

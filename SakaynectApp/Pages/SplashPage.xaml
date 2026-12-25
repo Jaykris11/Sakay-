@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:c="clr-namespace:SakaynectApp.Controls"
              x:Class="SakaynectApp.Pages.SplashPage"
-             BackgroundColor="{StaticResource Yellow}">
+             BackgroundColor="White">
     <Grid IsClippedToBounds="True" SemanticProperties.Description="Komyut">
-        <c:LogoStage x:Name="Logo" HorizontalOptions="Center" VerticalOptions="Center" />
+        <c:Jeep x:Name="Logo" Size="310" HorizontalOptions="Center" VerticalOptions="Center" />
     </Grid>
 </ContentPage>

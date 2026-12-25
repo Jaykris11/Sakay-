@@ -8,10 +8,10 @@
 <style>
   @font-face { font-family: Barlow; font-weight: 600; src: url(Barlow-SemiBold.ttf); }
   @font-face { font-family: Barlow; font-weight: 700; src: url(Barlow-Bold.ttf); }
-  :root { --blue: #1733C9; --ink: #0E1533; --yellow: #FFC61A; }
+  :root { --blue: #0B2265; --ink: #0A0A0A; }
   html, body, #map { margin: 0; width: 100%; height: 100%; background: #EEF0F3; overflow: hidden; -webkit-tap-highlight-color: transparent; }
   body { font-family: Barlow, 'Segoe UI', Roboto, sans-serif; user-select: none; }
-  .leaflet-tile-pane { filter: saturate(.3) brightness(1.09) contrast(.9); }
+  .leaflet-tile-pane { filter: saturate(0) brightness(1.09) contrast(.9); }
   .leaflet-control-attribution { font-size: 9px; background: rgba(255,255,255,.7) !important; }
 
   .m { position: absolute; transform: translate(-50%, -50%); cursor: pointer; }
@@ -23,11 +23,11 @@
   .JEEPNEY .car { background-image: url(map_jeepney.webp); } .TRICYCLE .car { background-image: url(map_tricycle.webp); } .BUS .car { background-image: url(map_bus.webp); }
   .v.TRICYCLE .car, .v.TRICYCLE .spot { scale: .84; } .v.BUS .car, .v.BUS .spot { scale: 1.16; }
   .v .spot { position: absolute; inset: 14%; border-radius: 50%; animation: none; opacity: 0; }
-  .v.sel .spot { opacity: 1; background: rgba(255,198,26,.42); box-shadow: 0 0 0 3px var(--yellow); animation: land .5s cubic-bezier(.3, 1.6, .5, 1); }
-  .v.sel .spot::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--yellow); animation: ring 1.9s ease-out infinite; }
+  .v.sel .spot { opacity: 1; background: rgba(11,34,101,.2); box-shadow: 0 0 0 3px var(--blue); animation: land .5s cubic-bezier(.3, 1.6, .5, 1); }
+  .v.sel .spot::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--blue); animation: ring 1.9s ease-out infinite; }
   @keyframes land { from { transform: scale(.2); } } @keyframes ring { to { transform: scale(1.75); opacity: 0; } }
   .v .tag { display: none; position: absolute; left: 50%; bottom: calc(100% - 4px); translate: -50% 0; background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; line-height: 1;
-    padding: 8px 11px; border-radius: 12px; white-space: nowrap; box-shadow: 0 3px 12px rgba(14,21,51,.24); }
+    padding: 8px 11px; border-radius: 12px; white-space: nowrap; box-shadow: 0 3px 12px rgba(10,10,10,.24); }
   .v .tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 11px; height: 11px; margin-left: -5.5px; background: #fff; border-radius: 2px; transform: rotate(45deg); }
   .v.sel .tag { display: block; }
   .v.DELAYED .car { filter: grayscale(1); opacity: .5; } .v.dim .car { opacity: .38; }
@@ -37,32 +37,32 @@
   /* a crowd: two vehicles, one behind the other, and how many there are */
   .g .car { scale: .92; translate: 7% 5%; } .g .car + .car { scale: .92; translate: -13% -11%; }
   .g .n { position: absolute; left: 58%; top: 2%; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px; background: var(--ink); color: #fff;
-    font-weight: 700; font-size: 15px; line-height: 26px; text-align: center; box-shadow: 0 0 0 2.5px #fff, 0 3px 9px rgba(14,21,51,.35); }
+    font-weight: 700; font-size: 15px; line-height: 26px; text-align: center; box-shadow: 0 0 0 2.5px #fff, 0 3px 9px rgba(10,10,10,.35); }
 
-  .h { width: 0; height: 0; } .h svg { position: absolute; left: -19px; top: -46px; width: 38px; height: 48px; filter: drop-shadow(0 3px 4px rgba(14,21,51,.35)); transform-origin: 50% 100%; }
+  .h { width: 0; height: 0; } .h svg { position: absolute; left: -19px; top: -46px; width: 38px; height: 48px; filter: drop-shadow(0 3px 4px rgba(10,10,10,.35)); transform-origin: 50% 100%; }
   .h .name { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); font-weight: 700; font-size: 12px; color: var(--ink); white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
   .jam { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink); font-weight: 700; font-size: 12px; line-height: 1; padding: 6px 9px; border-radius: 12px;
-    white-space: nowrap; box-shadow: 0 2px 8px rgba(14,21,51,.25); } .jam i { width: 9px; height: 9px; border-radius: 50%; }
+    white-space: nowrap; box-shadow: 0 2px 8px rgba(10,10,10,.25); } .jam i { width: 9px; height: 9px; border-radius: 50%; }
 
   .far .jam { display: none; }
-  .f .face { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid var(--yellow); box-sizing: border-box;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; box-shadow: 0 2px 5px rgba(14,21,51,.32); }
+  .f .face { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff; border: 3px solid #fff; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; box-shadow: 0 2px 5px rgba(10,10,10,.32); }
   .f.riding .face, .f.riding .name { translate: 0 -38px; }
   .f .name { position: absolute; left: 50%; top: 35px; transform: translateX(-50%); color: var(--ink); font-weight: 700; font-size: 11px; white-space: nowrap;
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 
-  .c .area { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,198,26,.35); display: flex; align-items: center; justify-content: center; }
+  .c .area { width: 34px; height: 34px; border-radius: 50%; background: rgba(11,34,101,.18); display: flex; align-items: center; justify-content: center; }
   .c .area svg { width: 22px; height: 22px; background: var(--ink); border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
-  .c.sel .area { background: rgba(23,51,201,.35); transform: scale(1.25); }
+  .c.sel .area { background: rgba(11,34,101,.35); transform: scale(1.25); }
 
-  .me b { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2B7BFF; border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 1px 5px rgba(14,21,51,.45); }
-  .me::before { content: ''; position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: rgba(43,123,255,.17); border: 1.5px solid rgba(43,123,255,.4); box-sizing: border-box; animation: breathe 2.8s ease-in-out infinite; }
+  .me b { display: block; width: 18px; height: 18px; border-radius: 50%; background: #0B2265; border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 1px 5px rgba(10,10,10,.45); }
+  .me::before { content: ''; position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: rgba(11,34,101,.17); border: 1.5px solid rgba(11,34,101,.4); box-sizing: border-box; animation: breathe 2.8s ease-in-out infinite; }
   .me b { position: relative; }
   @keyframes breathe { 50% { transform: scale(1.18); opacity: .65; } }
   .c .area { animation: breathe 2.4s ease-in-out infinite; }
   .draw { stroke-dasharray: var(--len); animation: draw .9s cubic-bezier(.4, 0, .2, 1) backwards; } @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
   .stop { width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 3px solid var(--blue); box-sizing: border-box; transform: translate(-50%,-50%); }
-  .leaflet-tooltip { border: 0; border-radius: 4px; color: var(--ink); font: 600 11px Barlow, 'Segoe UI', sans-serif; box-shadow: 0 1px 4px rgba(14,21,51,.3); }
+  .leaflet-tooltip { border: 0; border-radius: 4px; color: var(--ink); font: 600 11px Barlow, 'Segoe UI', sans-serif; box-shadow: 0 1px 4px rgba(10,10,10,.3); }
   #error { display: none; position: absolute; z-index: 900; left: 50%; top: 42%; transform: translateX(-50%); background: #fff; color: var(--ink); padding: 8px 12px; border-radius: 6px; font-weight: 600; font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -71,7 +71,7 @@
 <div id="map"></div><div id="error">Map tiles can't load. Check your connection.</div>
 <script>
 const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.600" fill="#fff"/><path fill="#fff" d="M5.500 20c0-4 2.800-6.500 6.500-6.500s6.500 2.500 6.500 6.500z"/></svg>';
-const PIN = '<svg viewBox="0 0 38 48"><path d="M19 46C16 35 3 31 3 18a16 16 0 0 1 32 0c0 13-13 17-16 28z" fill="#E8442E" stroke="#0E1533" stroke-width="3.500" stroke-linejoin="round"/><circle cx="19" cy="18" r="6" fill="#fff" stroke="#0E1533" stroke-width="3"/></svg>';
+const PIN = '<svg viewBox="0 0 38 48"><path d="M19 46C16 35 3 31 3 18a16 16 0 0 1 32 0c0 13-13 17-16 28z" fill="#0B2265" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/><circle cx="19" cy="18" r="6" fill="#fff" stroke="#0A0A0A" stroke-width="3"/></svg>';
 const PACE = { SMOOTH: 'Clear', MODERATE: 'Slow', HEAVY: 'Heavy', SEVERE: 'Jammed' }, WORST = ['UNKNOWN', 'SMOOTH', 'MODERATE', 'HEAVY', 'SEVERE'];
 const LEVELS = { SMOOTH: '#1E9E5A', MODERATE: '#F2C200', HEAVY: '#F07C12', SEVERE: '#D42A2A', UNKNOWN: '#9AA3B8' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -287,7 +287,7 @@ function route(r, fit) {
   routeLayer.clearLayers();
   if (!r) return;
   L.polyline(r.path, { pane: 'route', color: '#fff', weight: 9, interactive: false }).addTo(routeLayer);
-  const line = L.polyline(r.path, { pane: 'route', color: '#1733C9', weight: 5.5, interactive: false }).addTo(routeLayer).getElement();
+  const line = L.polyline(r.path, { pane: 'route', color: '#0B2265', weight: 5.5, interactive: false }).addTo(routeLayer).getElement();
   if (fit) map.fitBounds(L.polyline(r.path).getBounds(), { paddingTopLeft: [30, 130], paddingBottomRight: [30, bottomPad + 30] });
   if (line) {   // the route draws itself once, then becomes a plain line so zooming stays correct
     line.style.setProperty('--len', line.getTotalLength()); line.classList.add('draw');

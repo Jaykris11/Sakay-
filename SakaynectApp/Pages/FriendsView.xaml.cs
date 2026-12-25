@@ -49,7 +49,7 @@ public partial class FriendsView : ContentView
     private void Draw()
     {
         if (_list == null) return;
-        Color muted = Color.FromArgb("#56607D"), ink = Color.FromArgb("#0E1533"), yellow = Color.FromArgb("#FFC61A"), green = Color.FromArgb("#137A43");
+        Color muted = Color.FromArgb("#555B69"), navy = Color.FromArgb("#0B2265"), green = Color.FromArgb("#137A43");
         var q = SearchEntry.Text?.Trim() ?? "";
 
         FriendRow Row(Friend f, string kind)
@@ -64,7 +64,7 @@ public partial class FriendsView : ContentView
                     : $"{(on.Activity == "DRIVING" ? "Driving" : "Riding")} {HomePage.NameOf(on.VehicleType!).ToLowerInvariant()} {on.Plate}, {_home.Ago(on.At)}"
             };
             return new FriendRow(f.Id, f.Name, f.Email, HomePage.InitialsOf(f.Name), status, on != null ? green : muted,
-                on != null ? yellow : Colors.Transparent, on != null ? ink : Color.FromArgb("#8A94AD"), kind, on != null);
+                on != null ? navy : Colors.Transparent, on != null ? navy : Color.FromArgb("#6B7180"), kind, on != null);
         }
 
         var rows = _list.Incoming.Select(f => Row(f, "incoming"))

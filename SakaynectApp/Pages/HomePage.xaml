@@ -60,7 +60,7 @@
 
             <!-- ================= Sheet ================= -->
             <Border x:Name="Sheet" VerticalOptions="End" MaximumWidthRequest="540" BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 28,28,0,0">
-                <Border.Shadow><Shadow Brush="#0E1533" Opacity="0.16" Radius="14" Offset="0,-3" /></Border.Shadow>
+                <Border.Shadow><Shadow Brush="#0A0A0A" Opacity="0.16" Radius="14" Offset="0,-3" /></Border.Shadow>
                 <Grid x:Name="SheetBody" RowDefinitions="Auto,*">
                     <VerticalStackLayout x:Name="SheetHeader" BackgroundColor="White" Padding="16,8,16,10" Spacing="10">
                         <VerticalStackLayout.GestureRecognizers>
@@ -70,12 +70,13 @@
                         <BoxView Color="{StaticResource Line}" WidthRequest="40" HeightRequest="4" CornerRadius="2" HorizontalOptions="Center" SemanticProperties.Description="Expand or collapse the list" />
 
                         <!-- list header -->
-                        <Grid x:Name="ListHeader" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <VerticalStackLayout VerticalOptions="Center">
+                        <Grid x:Name="ListHeader" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <BoxView x:Name="TrafficColor" IsVisible="False" WidthRequest="8" CornerRadius="4" Margin="0,3" />
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                                 <Label x:Name="ListTitle" Style="{StaticResource Title}" />
                                 <Label x:Name="ListSubtitle" Style="{StaticResource Small}" />
                             </VerticalStackLayout>
-                            <Button x:Name="LiveButton" Grid.Column="1" IsVisible="False" Clicked="OnToggleLive" HeightRequest="48" VerticalOptions="Center" Style="{StaticResource Primary}" />
+                            <Button x:Name="LiveButton" Grid.Column="2" IsVisible="False" Clicked="OnToggleLive" HeightRequest="48" VerticalOptions="Center" Style="{StaticResource Primary}" />
                         </Grid>
 
                         <!-- selected vehicle header -->
@@ -100,10 +101,7 @@
                             <Label Text="Only the vehicles in this spot" Style="{StaticResource Small}" VerticalOptions="Center" />
                             <Button Grid.Column="1" Text="Show all" Clicked="OnClearGroup" Style="{StaticResource Quiet}" FontSize="14" />
                         </Grid>
-                        <Grid x:Name="TrafficRow" Grid.Row="2" IsVisible="False" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="16,2,16,10">
-                            <BoxView x:Name="TrafficColor" WidthRequest="22" HeightRequest="6" CornerRadius="3" VerticalOptions="Center" />
-                            <Label x:Name="TrafficText" Grid.Column="1" FontFamily="Medium" FontSize="14" />
-                        </Grid>
+                        <Label x:Name="SecondLine" Grid.Row="2" IsVisible="False" Style="{StaticResource Strong}" Margin="16,2,16,8" />
                         <CollectionView x:Name="Items" BackgroundColor="White" Grid.Row="3" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
                             <CollectionView.ItemTemplate>
                                 <DataTemplate x:DataType="p:SheetRow">

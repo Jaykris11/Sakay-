@@ -14,10 +14,10 @@ public partial class LoginPage : ContentPage
         _driver = Preferences.Get("komyut_role", "COMMUTER") == "DRIVER";
         foreach (var (entry, box) in new (VisualElement, Border)[] { (NameEntry, NameBox), (EmailEntry, EmailBox), (PasswordEntry, PasswordBox), (TerminalPicker, TerminalBox), (PlateEntry, PlateBox) })
         {
-            entry.Focused += (_, _) => { box.Stroke = Color.FromArgb("#1733C9"); box.BackgroundColor = Colors.White; Watch(entry); };
-            entry.Unfocused += (_, _) => { box.Stroke = Color.FromArgb("#DDE2EE"); box.BackgroundColor = Color.FromArgb("#F3F5FA"); Watch(null); };
+            entry.Focused += (_, _) => { box.Stroke = Color.FromArgb("#0B2265"); box.BackgroundColor = Colors.White; };
+            entry.Unfocused += (_, _) => { box.Stroke = Color.FromArgb("#DDE2EE"); box.BackgroundColor = Color.FromArgb("#F3F5FA"); };
         }
-        Mascot.Role = _driver ? "driver" : "commuter";
+        Logo.Role = _driver ? "driver" : "commuter";
         Refresh();
         Say(_driver ? "Byahe na!" : "Saan tayo?");
         ShowNotice(notice);
@@ -31,17 +31,16 @@ public partial class LoginPage : ContentPage
         if (Motion.On)
         {
             Sheet.TranslationY = 420;
-            Mascot.TranslationY = 150;
+            Logo.TranslationX = 700;
             Bubble.Scale = 0;
             _ = Sheet.TranslateToAsync(0, 0, 420, Easing.CubicOut);
             await Task.Delay(160);
-            await Mascot.TranslateToAsync(0, 0, 420, Easing.SpringOut);
+            await Logo.ArriveAsync();
             Bubble.Pop(0);
         }
-        await Mascot.WaveAsync();
     }
 
-    // ---------- Jepoy keeps you company ----------
+    // ---------- what the jeepney says ----------
 
     private void Say(string text)
     {
@@ -49,18 +48,6 @@ public partial class LoginPage : ContentPage
         BubbleText.Text = text;
         if (_shown) Bubble.Pop(.3);
     }
-
-    /// <summary>He reads along, but never looks at a password. When you choose to show it, he peeks.</summary>
-    private void Watch(VisualElement? field)
-    {
-        Mascot.Smile(false);
-        Mascot.Hide(field == PasswordEntry && PasswordEntry.IsPassword);
-        if (field == null) Mascot.Look(0, 0);
-        else if (field is Entry e && field != PasswordEntry) OnTyping(e, null);
-        else Mascot.Look(0, 1);
-    }
-
-    private void OnTyping(object? s, TextChangedEventArgs? e) => Mascot.Look(Math.Clamp((((Entry)s!).Text?.Length ?? 0) / 13.0 - 1, -1, 1), 1);
 
     private void OnTabsSized(object? s, EventArgs e) => MoveThumb(false);
 
@@ -88,7 +75,7 @@ public partial class LoginPage : ContentPage
 
     private static void Tab(Button b, bool on)
     {
-        b.TextColor = on ? Colors.White : Color.FromArgb("#56607D");
+        b.TextColor = on ? Colors.White : Color.FromArgb("#555B69");
         SemanticProperties.SetHint(b, on ? "Selected" : "");
     }
 
@@ -107,7 +94,7 @@ public partial class LoginPage : ContentPage
         _driver = driver;
         Refresh();
         Say(driver ? "Byahe na!" : "Saan tayo?");
-        _ = Mascot.BecomeAsync(driver ? "driver" : "commuter");
+        _ = Logo.BecomeAsync(driver ? "driver" : "commuter");
         if (DriverGroup.IsVisible) DriverGroup.Enter(0, 24);
         await LoadTerminalsAsync();
     }
@@ -131,7 +118,7 @@ public partial class LoginPage : ContentPage
         _registering = !_registering;
         Refresh();
         Say(_registering ? "Sakay na!" : "Saan tayo?");
-        _ = Mascot.WaveAsync();
+        _ = Logo.BounceAsync();
         Form.Enter(0, 26);
         await LoadTerminalsAsync();
     }
@@ -140,7 +127,6 @@ public partial class LoginPage : ContentPage
     {
         PasswordEntry.IsPassword = !PasswordEntry.IsPassword;
         Eye.Source = PasswordEntry.IsPassword ? "ic_eye.png" : "ic_eyeoff.png";
-        Mascot.Hide(PasswordEntry.IsFocused && PasswordEntry.IsPassword);
         SemanticProperties.SetDescription(Eye, PasswordEntry.IsPassword ? "Show password" : "Hide password");
     }
 
@@ -179,10 +165,8 @@ public partial class LoginPage : ContentPage
             else
                 await App.Api.LoginAsync(EmailEntry.Text!.Trim(), PasswordEntry.Text!, role);
             Preferences.Set("komyut_role", role);
-            Mascot.Hide(false);
-            Mascot.Smile(true);
             Say("Tara!");
-            await Mascot.HopAsync(40);
+            await Logo.LeaveAsync();
             App.Show(new HomePage(welcome: _registering));
         }
         catch (ApiException x) { ShowNotice(x.Message); }

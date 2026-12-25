@@ -20,7 +20,7 @@ public record Place(string Name, double Lat, double Lng, string Note);
 public partial class HomePage : ContentPage
 {
     private const double Peek = 118;
-    private static readonly Color Live = Color.FromArgb("#137A43"), Muted = Color.FromArgb("#56607D"), Blue = Color.FromArgb("#1733C9");
+    private static readonly Color Live = Color.FromArgb("#137A43"), Muted = Color.FromArgb("#555B69"), Blue = Color.FromArgb("#0B2265");
     private static readonly string[] Types = ["ALL", "JEEPNEY", "TRICYCLE", "BUS"];
 
     private readonly ApiClient _api = App.Api;
@@ -46,7 +46,8 @@ public partial class HomePage : ContentPage
     private bool _pickingStart;
     private HashSet<string>? _group;            // plates in the crowd the user tapped
     private bool _mapReady, _gotFrame, _wantLive, _alive = true, _paused;
-    private bool _trafficOn = Preferences.Get("komyut_traffic", false);
+    private const string TrafficKey = "komyut_traffic_first";   // traffic starts on; the older key remembered it as off
+    private bool _trafficOn = Preferences.Get(TrafficKey, true);
     private long _serverNow;
     private readonly Stopwatch _sinceFrame = Stopwatch.StartNew(), _sinceSent = Stopwatch.StartNew(), _disconnected = Stopwatch.StartNew();
 #if WINDOWS
@@ -87,7 +88,7 @@ public partial class HomePage : ContentPage
         _live.Start();
         _ = StartAsync();
         if (welcome) Loaded += (_, _) => Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(900), () => _ = Pop.AskAsync(_driver ? "checking" : "success", "Sakay na, " + user.FullName.Split(' ')[0] + "!",
-            _driver ? "We're checking your vehicle and terminal. You can go live as soon as you're approved." : "Vehicles that are live move on the map in real time. Tap one to see when it passes you.", _driver ? "Got it" : "Show me the map"));
+            _driver ? "We're checking your vehicle and terminal. You can go live as soon as you're approved." : "The colours on the map show how the roads are moving. Check them before you leave, then find your ride.", _driver ? "Got it" : "Show me the map"));
     }
 
     private async Task StartAsync()
@@ -437,25 +438,31 @@ public partial class HomePage : ContentPage
             .Select(v => (v, d: here == null ? double.MaxValue : Meters(here, v.Lat, v.Lng)))
             .OrderBy(x => x.d).ThenBy(x => x.v.Plate, StringComparer.Ordinal).Take(40).ToList();
         var noun = _type switch { "JEEPNEY" => "jeepney", "TRICYCLE" => "tricycle", "BUS" => "bus", _ => "vehicle" };
-        ListTitle.Text = !_gotFrame ? "Finding vehicles" : list.Count == 0 ? "No " + Plural(noun) + " here yet"
+        var count = !_gotFrame ? "Finding vehicles" : list.Count == 0 ? "No " + Plural(noun) + " here yet"
             : list.Count == 1 ? $"1 {noun} in this area" : $"{list.Count} {Plural(noun)} " + (_group == null ? "in this area" : "in this spot");
-        ListSubtitle.Text = here == null || !InArea(here) ? "Choose where you are to see the closest first" : _start != null ? $"Closest to {_start.Name} first" : "Closest to you first";
+        var nearest = here == null || !InArea(here) ? "Choose where you are to see the closest first" : _start != null ? $"Closest to {_start.Name} first" : "Closest to you first";
+        var jam = Worst();
+        TrafficColor.IsVisible = SecondLine.IsVisible = _trafficOn;
+        (ListTitle.Text, ListSubtitle.Text) = _trafficOn ? TrafficText(jam) : (count, nearest);
+        SecondLine.Text = count;
+        TrafficColor.Color = PaceColor(jam);
         Sync(list.Select(x => new SheetRow("v:" + x.v.Plate, ArtOf(x.v.Type), $"{NameOf(x.v.Type)} {x.v.Plate}", x.v.Route,
             here == null ? "" : DistanceText(x.d), StatusOf(x.v), Current(x.v) && x.v.Status == "LIVE" ? Live : Muted)).ToList());
         ShowEmpty(list.Count == 0, "scene_no_vehicles.png", "No one is live in this part of the map",
             _route != null || _type != "ALL" ? "Clear the filter or zoom out to see more." : "Vehicles appear when their drivers go live. Zoom out to check a wider area.");
-
-        var route = _route?.Name;
-        var c = _traffic.FirstOrDefault(t => t.Usual && t.Level is "HEAVY" or "SEVERE") ?? _traffic.Where(t => t.Level != "UNKNOWN").OrderBy(t => Array.IndexOf(["SEVERE", "HEAVY", "MODERATE", "SMOOTH"], t.Level)).FirstOrDefault();
-        TrafficRow.IsVisible = _trafficOn;
-        TrafficText.Text = c == null ? "No traffic data yet. It comes from vehicles that are live." : TrafficLine(c);
-        TrafficColor.Color = Color.FromArgb(c?.Level switch { "SMOOTH" => "#1E9E5A", "MODERATE" => "#F2C200", "HEAVY" => "#F07C12", "SEVERE" => "#D42A2A", _ => "#9AA3B8" });
     }
 
-    private static string TrafficLine(Corridor c)
+    /// <summary>The road to warn about first: a jam on a road this person usually takes, then whatever is slowest.</summary>
+    private Corridor? Worst() => _traffic.FirstOrDefault(t => t.Usual && t.Level is "HEAVY" or "SEVERE")
+        ?? _traffic.Where(t => t.Level != "UNKNOWN").OrderBy(t => Array.IndexOf(["SEVERE", "HEAVY", "MODERATE", "SMOOTH"], t.Level)).FirstOrDefault();
+
+    private static Color PaceColor(Corridor? c) => Color.FromArgb(c?.Level switch { "SMOOTH" => "#1E9E5A", "MODERATE" => "#F2C200", "HEAVY" => "#F07C12", "SEVERE" => "#D42A2A", _ => "#9AA3B8" });
+
+    private static (string Title, string Detail) TrafficText(Corridor? c)
     {
-        var level = c.Level switch { "SMOOTH" => "smooth", "MODERATE" => "moderate", "HEAVY" => "heavy", _ => "severe" };
-        return $"{c.Name}: {level}, " + (c.Source == "LIVE" ? $"measured now from {c.Vehicles} vehicles" : "estimate for this hour");
+        if (c == null) return ("No traffic reports yet", "They come from vehicles that are live");
+        var pace = c.Level switch { "SMOOTH" => "Clear", "MODERATE" => "Slow", "HEAVY" => "Heavy", _ => "Jammed" };
+        return ($"{pace} on {c.Name}", c.Source == "LIVE" ? (c.Kph is int kph ? $"{kph} km/h now, " : "Now, ") + $"from {c.Vehicles} live vehicles" : "Estimate for this hour");
     }
 
     private void RefreshCommuters()
@@ -464,9 +471,11 @@ public partial class HomePage : ContentPage
         LiveButton.IsVisible = true;
         LiveButton.IsEnabled = verified;
         LiveButton.Text = _wantLive ? "Go offline" : "Go live";
-        LiveButton.BackgroundColor = _wantLive ? Color.FromArgb("#E8ECFC") : Blue;
+        LiveButton.BackgroundColor = _wantLive ? Color.FromArgb("#E8EBF3") : Blue;
         LiveButton.TextColor = _wantLive ? Blue : Colors.White;
         TypeFilter.IsVisible = false;
+        SecondLine.IsVisible = _trafficOn;
+        SecondLine.Text = TrafficText(Worst()).Title;
         var n = _me.Online ? _commuters.Count : 0;
         var declined = _api.User?.DriverDeclined == true;
         ListTitle.Text = declined ? "Not approved" : !verified ? "Waiting for approval" : !_wantLive ? "You're offline" : !_me.Online ? "Going live" : n == 1 ? "1 commuter nearby" : $"{n} commuters nearby";
@@ -594,7 +603,7 @@ public partial class HomePage : ContentPage
         {
             var on = Types[i] == type;
             b.BackgroundColor = on ? Blue : Color.FromArgb("#F3F5FA");
-            b.TextColor = on ? Colors.White : Color.FromArgb("#0E1533");
+            b.TextColor = on ? Colors.White : Color.FromArgb("#0A0A0A");
         }
         ApplyFilter();
     }
@@ -687,7 +696,7 @@ public partial class HomePage : ContentPage
     {
         if (_trafficOn == on) return;
         _trafficOn = on;
-        Preferences.Set("komyut_traffic", on);
+        Preferences.Set(TrafficKey, on);
         UpdateTrafficButton();
         if (on) await LoadTrafficAsync();
         else Js("traffic", new object?[] { null });
@@ -697,7 +706,7 @@ public partial class HomePage : ContentPage
     private void UpdateTrafficButton()
     {
         TrafficButton.Source = _trafficOn ? "ic_traffic_on.png" : "ic_traffic.png";
-        TrafficBox.BackgroundColor = _trafficOn ? Color.FromArgb("#E8ECFC") : Colors.White;
+        TrafficBox.BackgroundColor = _trafficOn ? Color.FromArgb("#E8EBF3") : Colors.White;
         SemanticProperties.SetDescription(TrafficButton, _trafficOn ? "Hide traffic" : "Show traffic");
     }
 
@@ -707,6 +716,7 @@ public partial class HomePage : ContentPage
         {
             _traffic = await _api.TrafficAsync();
             if (_trafficOn) Js("traffic", _traffic);
+            Refresh();
         }
         catch (ApiException) { /* the last known layer stays; it is refreshed every minute */ }
     }

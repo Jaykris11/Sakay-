@@ -19,7 +19,7 @@ public partial class ProfileView : ContentView
         NameText.Text = u.FullName;
         EmailText.Text = u.Email;
         RoleText.Text = u.IsDriver ? "Driver" : "Commuter";
-        Mascot.Role = u.IsDriver ? "driver" : "commuter";
+        Logo.Role = u.IsDriver ? "driver" : "commuter";
         VehicleBox.IsVisible = u.IsDriver;
         if (u.IsDriver)
         {
@@ -41,7 +41,7 @@ public partial class ProfileView : ContentView
     public async void Opened()
     {
         Refresh();
-        _ = Mascot.WaveAsync();
+        _ = Logo.ArriveAsync();
         if (App.Api.User is { Admin: true }) await CountRequestsAsync();
     }
 

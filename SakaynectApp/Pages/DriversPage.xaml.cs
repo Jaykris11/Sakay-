@@ -58,8 +58,8 @@ public partial class DriversPage : ContentPage
         {
             var n = _drivers.Count(d => d.Status == Views[i].Status);
             b.Text = n > 0 ? $"{Views[i].Label} ({n})" : Views[i].Label;
-            b.BackgroundColor = Color.FromArgb(i == _view ? "#1733C9" : "#F3F5FA");
-            b.TextColor = i == _view ? Colors.White : Color.FromArgb("#0E1533");
+            b.BackgroundColor = Color.FromArgb(i == _view ? "#0B2265" : "#F3F5FA");
+            b.TextColor = i == _view ? Colors.White : Color.FromArgb("#0A0A0A");
         }
         var rows = _drivers.Where(d => d.Status == Views[_view].Status).Select(d => new DriverRow(d.Id, HomePage.ArtOf(d.VehicleType ?? ""), d.FullName,
             $"{HomePage.NameOf(d.VehicleType ?? "")} {d.VehiclePlate}", d.Terminal ?? "", d.Route ?? "", $"{d.Email}, joined {d.Joined.LocalDateTime:MMM d}", d.Status)).ToList();
