@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:c="clr-namespace:SakaynectApp.Controls"
+             x:Class="SakaynectApp.Pages.ProfileView"
+             BackgroundColor="White">
+    <ScrollView>
+        <VerticalStackLayout Padding="16,16,16,32" Spacing="18" MaximumWidthRequest="640">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border WidthRequest="60" HeightRequest="60" StrokeThickness="0" StrokeShape="Ellipse" BackgroundColor="{StaticResource Blue}">
+                    <Label x:Name="Initials" FontFamily="Bold" FontSize="21" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                    <Label x:Name="NameText" Style="{StaticResource Title}" FontSize="24" LineBreakMode="TailTruncation" SemanticProperties.HeadingLevel="Level1" />
+                    <Label x:Name="EmailText" Style="{StaticResource Small}" LineBreakMode="TailTruncation" />
+                    <Label x:Name="RoleText" Style="{StaticResource Small}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <Grid x:Name="VehicleBox" ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Image x:Name="VehicleArt" WidthRequest="96" HeightRequest="58" VerticalOptions="Center" />
+                <VerticalStackLayout Grid.Column="1" Spacing="5" VerticalOptions="Center">
+                    <Label x:Name="VehicleText" Style="{StaticResource Strong}" />
+                    <c:RouteSign x:Name="VehicleRoute" />
+                    <Label x:Name="VerifiedText" Style="{StaticResource Small}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <BoxView Color="{StaticResource Line}" HeightRequest="1" />
+            <Label Text="Location sharing" Style="{StaticResource Title}" />
+            <Label x:Name="Error" IsVisible="False" TextColor="{StaticResource Danger}" FontFamily="Medium" FontSize="14" />
+            <Grid x:Name="DriversRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout>
+                    <Label Text="Nearby drivers" Style="{StaticResource Strong}" />
+                    <Label Text="Approved drivers within 1 km see an approximate spot, never your name." Style="{StaticResource Small}" />
+                </VerticalStackLayout>
+                <Switch x:Name="DriversSwitch" Grid.Column="1" Toggled="OnSharing" VerticalOptions="Center" SemanticProperties.Description="Share with nearby drivers" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout>
+                    <Label Text="Friends" Style="{StaticResource Strong}" />
+                    <Label Text="Friends you accepted see exactly where you are and what you're riding." Style="{StaticResource Small}" />
+                </VerticalStackLayout>
+                <Switch x:Name="FriendsSwitch" Grid.Column="1" Toggled="OnSharing" VerticalOptions="Center" SemanticProperties.Description="Share with friends" />
+            </Grid>
+            <Label x:Name="SharingNote" Style="{StaticResource Small}" />
+
+            <BoxView Color="{StaticResource Line}" HeightRequest="1" />
+            <Label Text="Map" Style="{StaticResource Title}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout>
+                    <Label Text="Show traffic" Style="{StaticResource Strong}" />
+                    <Label Text="Solid lines are measured now. Dotted lines are estimates." Style="{StaticResource Small}" />
+                </VerticalStackLayout>
+                <Switch x:Name="TrafficSwitch" Grid.Column="1" Toggled="OnTrafficToggled" VerticalOptions="Center" SemanticProperties.Description="Show traffic" />
+            </Grid>
+
+            <BoxView Color="{StaticResource Line}" HeightRequest="1" />
+            <Button Text="Manage friends" Clicked="OnFriends" Style="{StaticResource Secondary}" />
+            <Button x:Name="LogoutButton" Text="Log out" Clicked="OnLogout" Style="{StaticResource Quiet}" TextColor="{StaticResource Danger}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

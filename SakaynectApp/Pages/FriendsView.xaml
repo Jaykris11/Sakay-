@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:p="clr-namespace:SakaynectApp.Pages"
+             x:Class="SakaynectApp.Pages.FriendsView"
+             BackgroundColor="White">
+    <Grid RowDefinitions="Auto,Auto,*" MaximumWidthRequest="640">
+        <Grid ColumnDefinitions="*,Auto" Padding="16,16,16,8">
+            <Label Text="Friends" Style="{StaticResource Title}" FontSize="26" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+            <Button Grid.Column="1" Text="Add friend" Clicked="OnToggleAdd" Style="{StaticResource Secondary}" HeightRequest="44" />
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="1" Padding="16,0,16,8" Spacing="10">
+            <VerticalStackLayout x:Name="AddPanel" IsVisible="False" Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Border Style="{StaticResource Field}">
+                        <Entry x:Name="EmailEntry" Placeholder="Their Komyut email" Keyboard="Email" IsSpellCheckEnabled="False" ReturnType="Send" Completed="OnAdd" />
+                    </Border>
+                    <Button x:Name="AddButton" Grid.Column="1" Text="Send" Clicked="OnAdd" Style="{StaticResource Primary}" />
+                </Grid>
+                <Label Text="You become friends once they accept. Neither of you sees a location before that." Style="{StaticResource Small}" />
+            </VerticalStackLayout>
+            <Label x:Name="Message" IsVisible="False" FontFamily="Medium" FontSize="14" />
+            <Grid x:Name="ShareRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <VerticalStackLayout VerticalOptions="Center">
+                    <Label Text="Share my location with friends" Style="{StaticResource Strong}" />
+                    <Label x:Name="ShareNote" Style="{StaticResource Small}" />
+                </VerticalStackLayout>
+                <Switch x:Name="ShareSwitch" Grid.Column="1" Toggled="OnShare" VerticalOptions="Center" SemanticProperties.Description="Share my location with friends" />
+            </Grid>
+            <Border x:Name="SearchBox" Style="{StaticResource Field}" HeightRequest="46" IsVisible="False">
+                <Entry x:Name="SearchEntry" Placeholder="Search friends" TextChanged="OnSearch" />
+            </Border>
+        </VerticalStackLayout>
+
+        <CollectionView x:Name="List" BackgroundColor="White" Grid.Row="2">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="p:FriendRow">
+                    <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="12" Padding="16,9">
+                        <Grid.GestureRecognizers><TapGestureRecognizer Tapped="OnRow" CommandParameter="{Binding .}" /></Grid.GestureRecognizers>
+                        <Border WidthRequest="44" HeightRequest="44" StrokeShape="Ellipse" Stroke="{Binding Ring}" StrokeThickness="3" BackgroundColor="{Binding Fill}">
+                            <Label Text="{Binding Initials}" TextColor="White" FontFamily="Bold" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="{Binding Name}" Style="{StaticResource Strong}" LineBreakMode="TailTruncation" />
+                            <Label Text="{Binding Status}" Style="{StaticResource Small}" TextColor="{Binding StatusColor}" LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                        <HorizontalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="2">
+                            <Button Text="Accept" IsVisible="{Binding IsRequest}" Clicked="OnAccept" CommandParameter="{Binding .}" Style="{StaticResource Primary}" HeightRequest="40" Padding="14,0" FontSize="14" />
+                            <Button Text="{Binding RemoveText}" Clicked="OnRemove" CommandParameter="{Binding .}" Style="{StaticResource Quiet}" FontSize="14" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        <VerticalStackLayout x:Name="Empty" Grid.Row="2" IsVisible="False" Padding="32,24" Spacing="8" VerticalOptions="Start">
+            <Image Source="scene_no_friends.png" HeightRequest="150" Aspect="AspectFit" />
+            <Label Text="See where your friends are on the road" Style="{StaticResource Strong}" HorizontalTextAlignment="Center" />
+            <Label Text="Add someone by the email they use for Komyut." Style="{StaticResource Small}" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+        <VerticalStackLayout x:Name="Failed" Grid.Row="2" IsVisible="False" Padding="32,24" Spacing="8" VerticalOptions="Start">
+            <Image Source="scene_offline.png" HeightRequest="150" Aspect="AspectFit" />
+            <Label x:Name="FailedText" Style="{StaticResource Small}" HorizontalTextAlignment="Center" />
+            <Button Text="Try again" Clicked="OnRetry" Style="{StaticResource Secondary}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+        <ActivityIndicator x:Name="Loading" Grid.Row="2" Color="{StaticResource Blue}" HeightRequest="32" VerticalOptions="Start" Margin="0,32" />
+    </Grid>
+</ContentView>

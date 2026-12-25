@@ -3,7 +3,11 @@ using Android.Runtime;
 
 namespace SakaynectApp;
 
-[Application]
+#if DEBUG
+[Application(UsesCleartextTraffic = true)]   // local backend over http; release builds are https only
+#else
+[Application(UsesCleartextTraffic = false)]
+#endif
 public class MainApplication : MauiApplication
 {
     public MainApplication(IntPtr handle, JniHandleOwnership ownership)

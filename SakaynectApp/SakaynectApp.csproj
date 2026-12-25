@@ -9,10 +9,15 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 
-		<ApplicationTitle>Sakay!</ApplicationTitle>
-		<ApplicationId>com.sakaynect.app</ApplicationId>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationTitle>Komyut</ApplicationTitle>
+		<ApplicationId>ph.komyut.app</ApplicationId>
+		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
+		<Product>Komyut</Product>
+		<Description>Live jeepneys, tricycles and buses in Lipa City</Description>
+
+		<!-- Debug talks to a local backend. Release builds must say where the server is: -p:KomyutApiUrl=https://... -->
+		<KomyutApiUrl Condition="'$(KomyutApiUrl)' == '' and '$(Configuration)' == 'Debug'">http://localhost:8082</KomyutApiUrl>
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
@@ -21,9 +26,20 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<AssemblyMetadata Include="ApiUrl" Value="$(KomyutApiUrl)" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1733C9" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1733C9" BaseSize="168,168" />
 		<MauiImage Include="Resources\Images\*" />
+		<MauiImage Update="Resources\Images\vehicle_*.svg" BaseSize="160,96" />
+		<MauiImage Update="Resources\Images\login_*.svg" BaseSize="170,102" />
+		<MauiImage Update="Resources\Images\scene_*.svg" BaseSize="320,180" />
+		<MauiFont Include="Resources\Fonts\*.ttf" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
+
+	<Target Name="RequireApiUrl" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release'">
+		<Error Condition="!$(KomyutApiUrl.StartsWith('https://'))" Text="Release builds need the server address: -p:KomyutApiUrl=https://your-server" />
+	</Target>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
