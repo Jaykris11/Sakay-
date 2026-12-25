@@ -1,76 +1,89 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:c="clr-namespace:SakaynectApp.Controls"
              x:Class="SakaynectApp.Pages.LoginPage"
-             BackgroundColor="White">
-    <ScrollView>
-        <Grid RowDefinitions="Auto,*">
-            <Grid BackgroundColor="{StaticResource Blue}" HeightRequest="190">
-                <Image Source="komyut_wordmark_white.png" HeightRequest="46" Aspect="AspectFit" HorizontalOptions="Start" VerticalOptions="Start" Margin="24,48,0,0" SemanticProperties.Description="Komyut" />
-                <BoxView Color="{StaticResource Yellow}" HeightRequest="5" VerticalOptions="End" />
-                <Image x:Name="RoleArt" Source="login_jeepney.png" WidthRequest="170" HeightRequest="102" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,20,4" />
-            </Grid>
-
-            <VerticalStackLayout Grid.Row="1" Padding="24,24,24,32" Spacing="14" MaximumWidthRequest="480">
-                <Label x:Name="Heading" Style="{StaticResource Title}" FontSize="26" SemanticProperties.HeadingLevel="Level1" />
-
-                <Border StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="{StaticResource Surface}" Padding="4">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                        <Button x:Name="CommuterTab" Text="I'm a commuter" Clicked="OnCommuter" HeightRequest="44" Style="{StaticResource Primary}" />
-                        <Button x:Name="DriverTab" Grid.Column="1" Text="I'm a driver" Clicked="OnDriver" HeightRequest="44" Style="{StaticResource Primary}" />
-                    </Grid>
-                </Border>
-
-                <Border x:Name="Notice" IsVisible="False" StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="#FBE9E7" Padding="12,10">
-                    <Label x:Name="NoticeText" TextColor="{StaticResource Danger}" FontFamily="Medium" />
-                </Border>
-
-                <VerticalStackLayout x:Name="NameGroup" Spacing="6">
-                    <Label Text="Full name" Style="{StaticResource Small}" FontFamily="Medium" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry x:Name="NameEntry" ReturnType="Next" Keyboard="Text" MaxLength="120" Completed="OnNameDone" SemanticProperties.Description="Full name" />
+             BackgroundColor="{StaticResource Yellow}">
+    <Grid>
+        <!-- the sheet's white reaches the bottom of tall screens -->
+        <BoxView Color="White" HeightRequest="160" VerticalOptions="End" />
+        <ScrollView x:Name="Scroll" BackgroundColor="Transparent">
+            <Grid RowDefinitions="Auto,*">
+                <Grid HeightRequest="256" IsClippedToBounds="True" BackgroundColor="{StaticResource Yellow}">
+                    <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="230" HeightRequest="230" HorizontalOptions="End" VerticalOptions="Start" TranslationX="86" TranslationY="-92" />
+                    <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="260" HeightRequest="260" HorizontalOptions="Start" VerticalOptions="End" TranslationX="-128" TranslationY="118" />
+                    <Label Text="KOMYUT" FontFamily="Display" FontSize="25" Margin="24,20,0,0" VerticalOptions="Start" HorizontalOptions="Start" SemanticProperties.Description="Komyut" />
+                    <c:Jepoy x:Name="Mascot" WidthRequest="224" HeightRequest="192" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,-6" />
+                    <Border x:Name="Bubble" BackgroundColor="White" Stroke="{StaticResource Ink}" StrokeThickness="2.5" StrokeShape="RoundRectangle 16,16,2,16" Padding="12,6" HorizontalOptions="Center" VerticalOptions="Start" TranslationX="122" Margin="0,46,0,0" AnchorX="0" AnchorY="1">
+                        <Label x:Name="BubbleText" FontFamily="SemiBold" FontSize="14" />
                     </Border>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="Email" Style="{StaticResource Small}" FontFamily="Medium" />
-                    <Border Style="{StaticResource Field}">
-                        <Entry x:Name="EmailEntry" ReturnType="Next" Keyboard="Email" MaxLength="150" IsSpellCheckEnabled="False" Completed="OnEmailDone" SemanticProperties.Description="Email" />
-                    </Border>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="6">
-                    <Label x:Name="PasswordLabel" Style="{StaticResource Small}" FontFamily="Medium" />
-                    <Border Style="{StaticResource Field}" Padding="12,0,2,0">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Entry x:Name="PasswordEntry" IsPassword="True" ReturnType="Go" MaxLength="72" Completed="OnPasswordDone" SemanticProperties.Description="Password" />
-                            <ImageButton x:Name="Eye" Grid.Column="1" Source="ic_eye.png" WidthRequest="44" HeightRequest="44" Padding="10" BackgroundColor="Transparent" Clicked="OnTogglePassword" SemanticProperties.Description="Show password" />
-                        </Grid>
-                    </Border>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout x:Name="DriverGroup" Spacing="14">
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Terminal or TODA" Style="{StaticResource Small}" FontFamily="Medium" />
-                        <Border Style="{StaticResource Field}">
-                            <Picker x:Name="TerminalPicker" Title="{OnPlatform Android='Choose your terminal'}" FontFamily="Body" FontSize="16" TextColor="{StaticResource Ink}" TitleColor="#737D99" />
-                        </Border>
-                    </VerticalStackLayout>
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Plate number" Style="{StaticResource Small}" FontFamily="Medium" />
-                        <Border Style="{StaticResource Field}">
-                            <Entry x:Name="PlateEntry" MaxLength="15" TextTransform="Uppercase" IsSpellCheckEnabled="False" SemanticProperties.Description="Plate number" />
-                        </Border>
-                    </VerticalStackLayout>
-                    <Label Text="We check new drivers before they can go live." Style="{StaticResource Small}" />
-                </VerticalStackLayout>
-
-                <Grid Margin="0,6,0,0">
-                    <Button x:Name="Submit" Clicked="OnSubmit" Style="{StaticResource Primary}" />
-                    <ActivityIndicator x:Name="Busy" Color="White" WidthRequest="24" HeightRequest="24" HorizontalOptions="End" Margin="0,0,16,0" />
                 </Grid>
-                <Button x:Name="SwitchMode" Clicked="OnSwitchMode" Style="{StaticResource Quiet}" />
-            </VerticalStackLayout>
-        </Grid>
-    </ScrollView>
+
+                <Border x:Name="Sheet" Grid.Row="1" Margin="0,-28,0,0" BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 32,32,0,0">
+                    <VerticalStackLayout x:Name="Form" Padding="24,24,24,28" Spacing="14" MaximumWidthRequest="480">
+                        <Label x:Name="Heading" FontFamily="Display" FontSize="28" SemanticProperties.HeadingLevel="Level1" />
+
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 25" BackgroundColor="{StaticResource Surface}" Padding="4">
+                            <Grid x:Name="Tabs" ColumnDefinitions="*,*" SizeChanged="OnTabsSized">
+                                <Border x:Name="Thumb" BackgroundColor="{StaticResource Ink}" StrokeThickness="0" StrokeShape="RoundRectangle 21" />
+                                <Button x:Name="CommuterTab" Text="I'm a commuter" Clicked="OnCommuter" HeightRequest="42" BackgroundColor="Transparent" Style="{StaticResource Primary}" />
+                                <Button x:Name="DriverTab" Grid.Column="1" Text="I'm a driver" Clicked="OnDriver" HeightRequest="42" BackgroundColor="Transparent" Style="{StaticResource Primary}" />
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="Notice" IsVisible="False" StrokeThickness="0" StrokeShape="RoundRectangle 16" BackgroundColor="#FBE9E7" Padding="14,10">
+                            <Label x:Name="NoticeText" TextColor="{StaticResource Danger}" FontFamily="Medium" />
+                        </Border>
+
+                        <VerticalStackLayout x:Name="NameGroup">
+                            <Border x:Name="NameBox" Style="{StaticResource Field}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Image Source="ic_profile.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
+                                    <Entry x:Name="NameEntry" Grid.Column="1" Placeholder="Full name" ReturnType="Next" Keyboard="Text" MaxLength="120" Completed="OnNameDone" TextChanged="OnTyping" SemanticProperties.Description="Full name" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                        <Border x:Name="EmailBox" Style="{StaticResource Field}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Image Source="ic_mail.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
+                                    <Entry x:Name="EmailEntry" Grid.Column="1" Placeholder="Email" ReturnType="Next" Keyboard="Email" MaxLength="150" IsSpellCheckEnabled="False" Completed="OnEmailDone" TextChanged="OnTyping" SemanticProperties.Description="Email" />
+                                </Grid>
+                            </Border>
+                        <VerticalStackLayout Spacing="5">
+                            <Border x:Name="PasswordBox" Style="{StaticResource Field}" Padding="16,0,4,0">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Image Source="ic_lock.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
+                                    <Entry x:Name="PasswordEntry" Grid.Column="1" Placeholder="Password" IsPassword="True" ReturnType="Go" MaxLength="72" Completed="OnPasswordDone" SemanticProperties.Description="Password" />
+                                    <ImageButton x:Name="Eye" Grid.Column="2" Source="ic_eye.png" WidthRequest="44" HeightRequest="44" Padding="10" BackgroundColor="Transparent" Clicked="OnTogglePassword" SemanticProperties.Description="Show password" />
+                                </Grid>
+                            </Border>
+                            <Label x:Name="PasswordHint" Text="At least 8 characters" Style="{StaticResource Small}" Margin="18,0,0,0" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout x:Name="DriverGroup" Spacing="14">
+                            <Border x:Name="TerminalBox" Style="{StaticResource Field}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Image Source="ic_locate.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
+                                    <Picker x:Name="TerminalPicker" Grid.Column="1" Grid.ColumnSpan="2" Title="{OnPlatform Android='Terminal or TODA'}" FontFamily="Body" FontSize="16" TextColor="{StaticResource Ink}" TitleColor="#66708C" SemanticProperties.Description="Terminal or TODA" />
+                                </Grid>
+                            </Border>
+                            <Border x:Name="PlateBox" Style="{StaticResource Field}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Image Source="ic_plate.png" WidthRequest="22" HeightRequest="22" Opacity="0.6" />
+                                    <Entry x:Name="PlateEntry" Grid.Column="1" Placeholder="Plate number" MaxLength="15" TextTransform="Uppercase" IsSpellCheckEnabled="False" TextChanged="OnTyping" SemanticProperties.Description="Plate number" />
+                                </Grid>
+                            </Border>
+                            <Label Text="Komyut checks every new driver before they can go live." Style="{StaticResource Small}" Margin="18,0,0,0" />
+                        </VerticalStackLayout>
+
+                        <Grid Margin="0,4,0,0">
+                            <Button x:Name="Submit" Clicked="OnSubmit" HeightRequest="54" CornerRadius="27" FontSize="17" Style="{StaticResource Primary}" />
+                            <ActivityIndicator x:Name="Busy" Color="White" WidthRequest="24" HeightRequest="24" HorizontalOptions="End" Margin="0,0,20,0" />
+                        </Grid>
+                        <Button x:Name="SwitchMode" Clicked="OnSwitchMode" Style="{StaticResource Quiet}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </ScrollView>
+    </Grid>
 </ContentPage>

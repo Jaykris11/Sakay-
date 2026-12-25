@@ -27,12 +27,12 @@
 
 	<ItemGroup>
 		<AssemblyMetadata Include="ApiUrl" Value="$(KomyutApiUrl)" />
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1733C9" />
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1733C9" BaseSize="168,168" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#FFC61A" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#FFC61A" BaseSize="168,144" />
 		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\vehicle_*.svg" BaseSize="160,96" />
-		<MauiImage Update="Resources\Images\login_*.svg" BaseSize="170,102" />
-		<MauiImage Update="Resources\Images\scene_*.svg" BaseSize="320,180" />
+		<MauiImage Update="Resources\Images\vehicle_*.png" BaseSize="213,128" />
+		<MauiImage Update="Resources\Images\jepoy_*.svg" BaseSize="280,240" />
+		<MauiImage Update="Resources\Images\scene_*.svg" BaseSize="320,200" />
 		<MauiFont Include="Resources\Fonts\*.ttf" />
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>

@@ -1,17 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:c="clr-namespace:SakaynectApp.Controls"
              x:Class="SakaynectApp.Pages.SplashPage"
-             BackgroundColor="{StaticResource Blue}">
-    <Grid x:Name="Root" SemanticProperties.Description="Komyut">
-        <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="0" WidthRequest="260">
-            <Image x:Name="Jeep" Source="komyut_jeep_front.png" WidthRequest="118" HeightRequest="118" HorizontalOptions="Center" />
-            <Grid HeightRequest="26" Margin="0,6,0,14">
-                <BoxView x:Name="Road" Color="White" HeightRequest="4" CornerRadius="2" VerticalOptions="Center" AnchorX="0" ScaleX="0" />
-                <Ellipse x:Name="Start" Fill="White" WidthRequest="12" HeightRequest="12" HorizontalOptions="Start" VerticalOptions="Center" Scale="0" />
-                <Ellipse x:Name="End" Fill="{StaticResource Yellow}" Stroke="White" StrokeThickness="4" WidthRequest="22" HeightRequest="22" HorizontalOptions="End" VerticalOptions="Center" Scale="0" />
-            </Grid>
-            <Image x:Name="Word" Source="komyut_wordmark_white.png" HeightRequest="50" Aspect="AspectFit" Opacity="0" />
-        </VerticalStackLayout>
+             BackgroundColor="{StaticResource Yellow}">
+    <Grid SemanticProperties.Description="Komyut">
+        <c:LogoStage x:Name="Logo" HorizontalOptions="Center" VerticalOptions="Center" />
     </Grid>
 </ContentPage>

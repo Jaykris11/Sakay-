@@ -14,6 +14,7 @@ public static class MauiProgram
             f.AddFont("Barlow-SemiBold.ttf", "SemiBold");
             f.AddFont("Barlow-Bold.ttf", "Bold");
             f.AddFont("BarlowCondensed-SemiBold.ttf", "Sign");
+            f.AddFont("TitanOne-Regular.ttf", "Display");
         });
 
         // the design draws its own field borders
@@ -25,6 +26,13 @@ public static class MauiProgram
             h.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
 #endif
         });
+
+#if WINDOWS
+        // Windows shows a picker's Title as a heading above it, so the prompt goes inside instead
+        Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("Komyut", (h, v) => h.PlatformView.PlaceholderText = SemanticProperties.GetDescription((Picker)v));
+#endif
+        Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping("Komyut", (_, v) => Controls.Motion.AddPress(v));
+        Microsoft.Maui.Handlers.ImageButtonHandler.Mapper.AppendToMapping("Komyut", (_, v) => Controls.Motion.AddPress(v));
 
 #if DEBUG
         builder.Logging.AddDebug();

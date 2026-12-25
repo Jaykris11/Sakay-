@@ -1,16 +1,19 @@
 # Komyut brand
 
-**Idea.** Every jeepney carries a painted signboard that tells you where it goes. Komyut puts that signboard on a phone. The mark is a jeepney seen from the front, as you see it when you are waiting. The O in the wordmark is a stop on a route.
+**Idea.** Jepoy is a jeepney with a face: the windshield is his eyes, the grille his grin, the signboard his cap. He is the O in the wordmark, the app icon, the intro and the one who speaks up when something happens.
 
 | Colour | Hex | Use |
 |---|---|---|
-| Ultramarine | `#1733C9` | brand, main actions, jeepneys |
-| Signboard yellow | `#FFC61A` | route signs and highlights only |
-| Ink | `#0E1533` | text, friends |
-| Plum / Teal | `#A3216B` / `#0B6E78` | tricycles / buses |
+| Signboard yellow | `#FFC61A` | brand field: intro, login, profile, app icon, route signs, selection |
+| Ultramarine | `#1733C9` | actions, Jepoy, jeepneys |
+| Ink | `#0E1533` | text, outlines, toasts |
+| Red | `#E8442E` | small accents, counts |
 
-Green, amber, orange and red mean traffic and nothing else.
+Traffic colours on the map mean traffic and nothing else.
 
-**Type.** Barlow for the interface, Barlow Condensed for route signs (SIL Open Font License, in `SakaynectApp/Resources/Fonts`).
+**Type.** Titan One for the wordmark and headings, Barlow for the interface, Barlow Condensed for route signs (all SIL Open Font License, in `SakaynectApp/Resources/Fonts`).
 
-**Files.** `logo/` has the primary, reversed (dark backgrounds), wordmark, mono and icon versions. Don't edit the SVGs by hand: change `tools/build_brand.py` and run it, and the app's icons, illustrations and logos update together.
+**Files.** Don't edit the generated images by hand.
+- `tools/build_brand.py` draws the logos, Jepoy's layers, scenes and icons as SVG (needs `fonttools`).
+- `tools/render_vehicles.mjs` renders the 3D vehicles in `vehicles.html` for the map (48 directions each) and as portraits. It needs a folder with `three` installed: `node brand/tools/render_vehicles.mjs <folder>`.
+- The letter positions in the animated logo (`SakaynectApp/Controls/LogoStage.cs`) match `wordmark()` in `build_brand.py`.

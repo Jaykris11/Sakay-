@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:c="clr-namespace:SakaynectApp.Controls"
+             xmlns:p="clr-namespace:SakaynectApp.Pages"
+             x:Class="SakaynectApp.Pages.DriversPage"
+             BackgroundColor="White">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Padding="8,12,16,4" ColumnSpacing="4">
+            <ImageButton Source="ic_back.png" WidthRequest="44" HeightRequest="44" Padding="10" BackgroundColor="Transparent" Clicked="OnBack" SemanticProperties.Description="Back to profile" />
+            <Label Grid.Column="1" Text="Driver requests" FontFamily="Display" FontSize="24" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+        </Grid>
+        <Grid x:Name="Filter" Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="6" Margin="16,6,16,8" />
+        <CollectionView x:Name="List" Grid.Row="2" BackgroundColor="White">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="p:DriverRow">
+                    <Grid Padding="16,6">
+                        <Border StrokeShape="RoundRectangle 22" Stroke="{StaticResource Line}" StrokeThickness="1.5" Padding="14">
+                            <VerticalStackLayout Spacing="12">
+                                <Grid ColumnDefinitions="100,*" ColumnSpacing="12">
+                                    <Image Source="{Binding Art}" WidthRequest="100" HeightRequest="60" VerticalOptions="Center" />
+                                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                        <Label Text="{Binding Name}" Style="{StaticResource Strong}" FontSize="17" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Vehicle}" FontFamily="Medium" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Terminal}" Style="{StaticResource Small}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <c:RouteSign Route="{Binding Route}" Size="14" IsVisible="{Binding HasRoute}" />
+                                <Label Text="{Binding Contact}" Style="{StaticResource Small}" LineBreakMode="TailTruncation" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Button Text="{Binding NoText}" IsVisible="{Binding CanDecline}" Clicked="OnDecline" CommandParameter="{Binding .}" Style="{StaticResource Quiet}" TextColor="{StaticResource Danger}" />
+                                    <Button Grid.Column="1" Text="Approve" IsVisible="{Binding CanApprove}" Clicked="OnApprove" CommandParameter="{Binding .}" Style="{StaticResource Primary}" HeightRequest="44" CornerRadius="22" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        <VerticalStackLayout x:Name="Empty" Grid.Row="2" IsVisible="False" Padding="32,24" Spacing="8" VerticalOptions="Start">
+            <Image x:Name="EmptyArt" Source="scene_checking.png" HeightRequest="190" Aspect="AspectFit" />
+            <Label x:Name="EmptyText" Style="{StaticResource Strong}" HorizontalTextAlignment="Center" />
+            <Button x:Name="Retry" Text="Try again" IsVisible="False" Clicked="OnRetry" Style="{StaticResource Secondary}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+        <ActivityIndicator x:Name="Loading" Grid.Row="2" Color="{StaticResource Blue}" HeightRequest="32" VerticalOptions="Start" Margin="0,32" />
+    </Grid>
+</ContentPage>

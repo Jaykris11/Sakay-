@@ -44,18 +44,20 @@ public partial class HomePage : ContentPage
     private bool _trafficOn = Preferences.Get("komyut_traffic", false);
     private long _serverNow;
     private readonly Stopwatch _sinceFrame = Stopwatch.StartNew(), _sinceSent = Stopwatch.StartNew(), _disconnected = Stopwatch.StartNew();
-    private readonly TaskCompletionSource _mapSettled = new();
+#if WINDOWS
+    private bool _mapLoaded;
+    private long _mapTalked = Stopwatch.GetTimestamp();
+#endif
     private IDispatcherTimer? _clock;
     private int _ticks;
 
-    public HomePage()
+    public HomePage(bool welcome = false)
     {
         InitializeComponent();
         var user = _api.User!;
         _driver = user.IsDriver;
         _me = new LiveSelf(false, null, user.Sharing.Friends, user.Sharing.Drivers);
         Initials.Text = InitialsOf(user.FullName);
-        ZoomButtons.IsVisible = DeviceInfo.Idiom == DeviceIdiom.Desktop;
         Items.ItemsSource = _rows;
         BuildTypeFilter();
         FriendsTab.Attach(this);
@@ -77,6 +79,8 @@ public partial class HomePage : ContentPage
         _clock.Start();
         _live.Start();
         _ = StartAsync();
+        if (welcome) Loaded += (_, _) => Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(900), () => _ = Pop.AskAsync(_driver ? "checking" : "success", "Sakay na, " + user.FullName.Split(' ')[0] + "!",
+            _driver ? "We're checking your vehicle and terminal. You can go live as soon as you're approved." : "Vehicles that are live move on the map in real time. Tap one to see when it passes you.", _driver ? "Got it" : "Show me the map"));
     }
 
     private async Task StartAsync()
@@ -119,15 +123,23 @@ public partial class HomePage : ContentPage
         _ = _gps.StartAsync(_driver);
     }
 
-    public Task MapSettled => _mapSettled.Task;
-
-    public void Shutdown()
+    /// <summary>
+    /// Stops everything, then waits until the map is quiet. On Windows, MAUI crashes the app when a page load or a
+    /// komyut:// message finishes after its WebView is gone, so the page may only be removed after this.
+    /// </summary>
+    public async Task ShutdownAsync()
     {
         _alive = false;
         _clock?.Stop();
         _live.Stop();
         _gps.Stop();
         SetForegroundService(false);
+#if WINDOWS
+        if (_mapLoaded) _ = Map.EvaluateJavaScriptAsync("native = false");
+        for (var i = 0; i < 50 && (!_mapLoaded || Stopwatch.GetElapsedTime(_mapTalked) < TimeSpan.FromMilliseconds(500)); i++) await Task.Delay(100);
+#else
+        await Task.CompletedTask;
+#endif
     }
 
     private static void SetForegroundService(bool on)
@@ -209,8 +221,19 @@ public partial class HomePage : ContentPage
             Js("clearLive");
         }
         if (MapTab.IsVisible) Refresh();
+        if (_driver && _ticks % 10 == 0 && _api.User is { DriverVerified: false }) await CheckApprovalAsync();
         if (_trafficOn && _ticks % 30 == 0) await LoadTrafficAsync();
         if (_selected != null && !_driver && _ticks % 7 == 0) await LoadEtaAsync();
+    }
+
+    /// <summary>A waiting driver hears about the decision without reopening the app.</summary>
+    private async Task CheckApprovalAsync()
+    {
+        try { await _api.RefreshProfileAsync(); }
+        catch (ApiException) { return; }
+        Refresh();
+        if (_api.User is { DriverVerified: true } && _alive)
+            await Pop.AskAsync("success", "You're approved!", "Your vehicle can go on the map now. Tap Go live when you start your trip.", "Let's go");
     }
 
     // ---------- map bridge ----------
@@ -225,7 +248,10 @@ public partial class HomePage : ContentPage
 
     private void OnMapReady(object? s, WebNavigatedEventArgs e)
     {
-        _mapSettled.TrySetResult();
+#if WINDOWS
+        _mapLoaded = true;
+        _mapTalked = Stopwatch.GetTimestamp();
+#endif
         if (e.Result != WebNavigationResult.Success || _mapReady) return;
         _mapReady = true;
         Js("setPad", Peek);
@@ -238,6 +264,9 @@ public partial class HomePage : ContentPage
 
     private void OnMapNavigating(object? s, WebNavigatingEventArgs e)
     {
+#if WINDOWS
+        _mapTalked = Stopwatch.GetTimestamp();
+#endif
         if (!e.Url.StartsWith("komyut://", StringComparison.Ordinal))
         {
             // the map page only ever loads itself; attribution links open in the browser
@@ -271,7 +300,12 @@ public partial class HomePage : ContentPage
         var v = SelectedVehicle;
         Js("route", v != null ? _routes.FirstOrDefault(r => r.Name == v.Route) : _route);
         Refresh();
-        if (_selected != null) Snap(Half);
+        if (_selected != null)
+        {
+            Snap(Half);
+            DetailArt.Enter(-110, 0, 460);   // it drives in
+            DetailPane.Enter(0, 22, 320);
+        }
         if (v != null && !_driver) _ = LoadEtaAsync();
     }
 
@@ -307,8 +341,8 @@ public partial class HomePage : ContentPage
         _rideError = null;
         try
         {
-            if (_me.Aboard == v.Plate) { await _api.LeaveAsync(); _me = _me with { Aboard = null }; }
-            else if (_gps.Last is { } here) { await _api.BoardAsync(v.Plate, here.Latitude, here.Longitude); _me = _me with { Aboard = v.Plate }; }
+            if (_me.Aboard == v.Plate) { await _api.LeaveAsync(); _me = _me with { Aboard = null }; Pop.Toast("You got off. Ingat!"); }
+            else if (_gps.Last is { } here) { await _api.BoardAsync(v.Plate, here.Latitude, here.Longitude); _me = _me with { Aboard = v.Plate }; Pop.Toast($"You're riding {v.Plate}"); }
             else _rideError = "Turn on location first, so we can check you're at the vehicle.";
         }
         catch (ApiException x) { _rideError = x.Message; }
@@ -387,11 +421,13 @@ public partial class HomePage : ContentPage
         LiveButton.TextColor = _wantLive ? Blue : Colors.White;
         TypeFilter.IsVisible = false;
         var n = _me.Online ? _commuters.Count : 0;
-        ListTitle.Text = !verified ? "Waiting for approval" : !_wantLive ? "You're offline" : !_me.Online ? "Going live" : n == 1 ? "1 commuter nearby" : $"{n} commuters nearby";
-        ListSubtitle.Text = !verified ? "We're checking your driver details" : _me.Online ? "Within 1 km. Commuters can see you." : "Go live to appear on the map";
+        var declined = _api.User?.DriverDeclined == true;
+        ListTitle.Text = declined ? "Not approved" : !verified ? "Waiting for approval" : !_wantLive ? "You're offline" : !_me.Online ? "Going live" : n == 1 ? "1 commuter nearby" : $"{n} commuters nearby";
+        ListSubtitle.Text = declined ? "Your vehicle can't go live" : !verified ? "We're checking your driver details" : _me.Online ? "Within 1 km. Commuters can see you." : "Go live to appear on the map";
         Sync(!_me.Online ? [] : _commuters.Select((c, i) => new SheetRow("c:" + c.Id, "komyut_commuter.png", ActivityOf(c.Activity), c.Route ?? "",
             "~" + DistanceText(Math.Max(50, c.Meters)), Ago(c.At), Muted)).ToList());
-        if (!verified) ShowEmpty(true, "scene_no_commuters.png", "Your account is being checked", "You can go live as soon as your terminal confirms your vehicle.");
+        if (declined) ShowEmpty(true, "scene_offline.png", "We couldn't confirm your details", "Ask your terminal or TODA to contact Komyut. You can still use the map.");
+        else if (!verified) ShowEmpty(true, "scene_checking.png", "Your account is being checked", "You can go live as soon as you're approved.");
         else if (!_me.Online) ShowEmpty(true, "scene_no_commuters.png", "See who's waiting", "Go live to see commuters near you who share their location.");
         else ShowEmpty(n == 0, "scene_no_commuters.png", "No commuters nearby", "People who share their location show up here on their own.");
     }
@@ -402,7 +438,7 @@ public partial class HomePage : ContentPage
         Empty.IsVisible = empty && _gotFrame;
         Items.IsVisible = !Empty.IsVisible;
         if (!Empty.IsVisible) return;
-        if (EmptyTitle.Text != title) { EmptyArt.Source = art; EmptyTitle.Text = title; }
+        if (EmptyTitle.Text != title) { EmptyArt.Source = art; EmptyTitle.Text = title; EmptyArt.Pop(.7, 520); }
         EmptyText.Text = text;
     }
 
@@ -497,7 +533,7 @@ public partial class HomePage : ContentPage
         for (int i = 0; i < Types.Length; i++)
         {
             var type = Types[i];
-            var b = new Button { Text = type == "ALL" ? "All" : type == "BUS" ? "Buses" : NameOf(type) + "s", Style = (Style)Application.Current!.Resources["Secondary"], FontSize = 14, HeightRequest = 38, Padding = 0 };
+            var b = new Button { Text = type == "ALL" ? "All" : type == "BUS" ? "Buses" : NameOf(type) + "s", Style = (Style)Application.Current!.Resources["Secondary"], FontSize = 14, HeightRequest = 38, CornerRadius = 19, Padding = 0 };
             b.Clicked += (_, _) => SetType(type);
             TypeFilter.Add(b, i);
         }
@@ -536,6 +572,7 @@ public partial class HomePage : ContentPage
     private async void OnOpenSearch(object? s, TappedEventArgs e)
     {
         SearchPanel.IsVisible = true;
+        SearchPanel.Enter(0, 40, 220);
         SearchEntry.Text = "";
         ShowHits("");
         SearchEntry.Focus();
@@ -617,15 +654,17 @@ public partial class HomePage : ContentPage
 
     private async void OnToggleLive(object? s, EventArgs e)
     {
-        if (_wantLive) { SetLive(false); return; }
+        if (_wantLive) { SetLive(false); Pop.Toast("You're off the map. Pahinga muna!"); return; }
         if (_gps.State != LocationState.On) await _gps.StartAsync(true);
         if (_gps.State != LocationState.On)
         {
-            await DisplayAlertAsync("Location needed", "Komyut shows commuters where you really are, so it needs this phone's location before you go live.", "OK");
+            if (await Pop.AskAsync("location", "Where are you?", "Komyut shows commuters where you really are, so it needs this phone's location before you go live.", "Open settings", "Not now"))
+                AppInfo.ShowSettingsUI();
             return;
         }
         if (OperatingSystem.IsAndroidVersionAtLeast(33)) await Permissions.RequestAsync<Permissions.PostNotifications>();
         SetLive(true);
+        Pop.Toast("You're live. Byahe na!");
     }
 
     private void SetLive(bool on)
@@ -640,6 +679,7 @@ public partial class HomePage : ContentPage
 
     // ---------- sheet movement ----------
 
+    private bool _entered;
     private double _shown = Peek, _panStart;
     private double Full => MapTab.Height * 0.86;
     private double Half => Math.Clamp(MapTab.Height * 0.46, 300, 420);
@@ -648,6 +688,13 @@ public partial class HomePage : ContentPage
     {
         if (MapTab.Height <= 0) return;
         Sheet.HeightRequest = Full;
+        if (!_entered)
+        {
+            _entered = true;
+            Place(0);
+            Snap(Peek, 420);
+            return;
+        }
         Place(Math.Min(_shown, Full));
         Settle();
     }
@@ -657,6 +704,7 @@ public partial class HomePage : ContentPage
         _shown = shown;
         Sheet.TranslationY = Full - shown;
         MapButtons.TranslationY = -Math.Min(shown, Half) - 12;
+        ZoomButtons.IsVisible = MapTab.Height - Math.Min(shown, Half) > 300;   // on short screens the search bar needs the room
     }
 
     private void Settle()
@@ -665,10 +713,10 @@ public partial class HomePage : ContentPage
         Js("setPad", Math.Min(_shown, Half));
     }
 
-    private void Snap(double target)
+    private void Snap(double target, uint ms = 260)
     {
         this.AbortAnimation("sheet");
-        new Animation(Place, _shown, Math.Min(target, Full), Easing.CubicOut).Commit(this, "sheet", length: 240, finished: (_, _) => Settle());
+        new Animation(Place, _shown, Math.Min(target, Full), Easing.CubicOut).Commit(this, "sheet", length: ms, finished: (_, _) => Settle());
     }
 
     private void OnSheetPan(object? s, PanUpdatedEventArgs e)
@@ -711,12 +759,14 @@ public partial class HomePage : ContentPage
         Nav(NavMapIcon, NavMapText, "ic_map", MapTab.IsVisible);
         Nav(NavFriendsIcon, NavFriendsText, "ic_friends", FriendsTab.IsVisible);
         Nav(NavProfileIcon, NavProfileText, "ic_profile", ProfileTab.IsVisible);
+        if (tab != MapTab) tab.Enter(0, 18, 220);
         if (tab == FriendsTab) _ = FriendsTab.LoadAsync();
-        if (tab == ProfileTab) ProfileTab.Refresh();
+        if (tab == ProfileTab) ProfileTab.Opened();
     }
 
     private static void Nav(Image icon, Label text, string name, bool on)
     {
+        if (on && text.FontFamily == "Medium") icon.Pop(.55, 420);
         icon.Source = name + (on ? "_on.png" : ".png");
         text.TextColor = on ? Blue : Muted;
         text.FontFamily = on ? "SemiBold" : "Medium";
@@ -740,6 +790,7 @@ public partial class HomePage : ContentPage
 
     protected override bool OnBackButtonPressed()
     {
+        if (Pop.TryClose()) return true;
         if (SearchPanel.IsVisible) { CloseSearch(); return true; }
         if (!MapTab.IsVisible) { ShowTab(MapTab); return true; }
         if (_selected != null) { Select(null); return true; }

@@ -1,3 +1,4 @@
+using SakaynectApp.Controls;
 using SakaynectApp.Services;
 
 namespace SakaynectApp.Pages;
@@ -70,6 +71,7 @@ public partial class FriendsView : ContentView
             .Concat(_list.Friends.Select(f => Row(f, "friend")).OrderByDescending(r => r.OnMap).ThenBy(r => r.Name))
             .Concat(_list.Outgoing.Select(f => Row(f, "outgoing"))).ToList();
         SearchBox.IsVisible = rows.Count > 6;
+        if (rows.Count == 0 && !Empty.IsVisible) EmptyArt.Pop(.7, 520);
         Empty.IsVisible = rows.Count == 0;
         rows = rows.Where(r => r.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
         if (List.ItemsSource is not List<FriendRow> old || !old.SequenceEqual(rows)) List.ItemsSource = rows;
@@ -103,7 +105,9 @@ public partial class FriendsView : ContentView
     {
         AddPanel.IsVisible = !AddPanel.IsVisible;
         Say(null);
-        if (AddPanel.IsVisible) EmailEntry.Focus();
+        if (!AddPanel.IsVisible) return;
+        AddPanel.Enter(0, -14, 220);
+        EmailEntry.Focus();
     }
 
     private async void OnAdd(object? s, EventArgs e)
@@ -114,9 +118,9 @@ public partial class FriendsView : ContentView
         if (await TryAsync(() => App.Api.AddFriendAsync(email)))
         {
             var accepted = _list!.Friends.Any(f => f.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
-            Say(accepted ? "You're now friends." : "Request sent.");
             EmailEntry.Text = "";
             AddPanel.IsVisible = false;
+            Pop.Toast(accepted ? "You're now friends!" : "Request sent");
         }
         AddButton.IsEnabled = true;
     }
@@ -127,12 +131,16 @@ public partial class FriendsView : ContentView
         catch (ApiException x) { Say(x.Message, true); return false; }
     }
 
-    private async void OnAccept(object? s, EventArgs e) => await TryAsync(() => App.Api.AddFriendAsync(((FriendRow)((Button)s!).CommandParameter).Email));
+    private async void OnAccept(object? s, EventArgs e)
+    {
+        var row = (FriendRow)((Button)s!).CommandParameter;
+        if (await TryAsync(() => App.Api.AddFriendAsync(row.Email))) Pop.Toast($"You and {row.Name.Split(' ')[0]} are friends!");
+    }
 
     private async void OnRemove(object? s, EventArgs e)
     {
         var row = (FriendRow)((Button)s!).CommandParameter;
-        if (row.Kind == "friend" && !await _home.DisplayAlertAsync($"Remove {row.Name}?", "You'll stop seeing each other on the map.", "Remove", "Keep")) return;
+        if (row.Kind == "friend" && !await Pop.AskAsync("offline", $"Remove {row.Name}?", "You'll stop seeing each other on the map.", "Remove", "Keep", danger: true)) return;
         await TryAsync(() => App.Api.RemoveFriendAsync(row.Id));
     }
 

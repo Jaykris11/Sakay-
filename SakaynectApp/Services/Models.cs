@@ -3,7 +3,7 @@ namespace SakaynectApp.Services;
 public record Sharing(bool Friends, bool Drivers);
 
 public record Profile(long Id, string FullName, string Email, string Role, string? VehicleType, string? VehiclePlate,
-    string? Terminal, string? Route, bool DriverVerified, Sharing Sharing)
+    string? Terminal, string? Route, bool DriverVerified, bool DriverDeclined, bool Admin, Sharing Sharing)
 {
     public bool IsDriver => Role == "DRIVER";
 }
@@ -15,6 +15,8 @@ public record TransitRoute(string Name, double[][] Path, List<RouteStop> Stops);
 public record Corridor(string Name, string Level, string Source, int? Kph, int Vehicles, bool Usual, double[][] Path);
 public record Friend(long Id, string Name, string Email, string Role, bool Sharing);
 public record FriendList(List<Friend> Friends, List<Friend> Incoming, List<Friend> Outgoing);
+public record DriverAccount(long Id, string FullName, string Email, string? VehicleType, string? VehiclePlate, string? Terminal,
+    string? Route, string Status, DateTimeOffset Joined);
 public record Eta(bool Available, string? Reason, int? MinMinutes, int? MaxMinutes, int? Meters, string? Basis);
 
 // live frames from /ws/live

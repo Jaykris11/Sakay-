@@ -6,7 +6,7 @@
              BackgroundColor="White">
     <Grid RowDefinitions="Auto,Auto,*" MaximumWidthRequest="640">
         <Grid ColumnDefinitions="*,Auto" Padding="16,16,16,8">
-            <Label Text="Friends" Style="{StaticResource Title}" FontSize="26" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="Friends" FontFamily="Display" FontSize="28" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level1" />
             <Button Grid.Column="1" Text="Add friend" Clicked="OnToggleAdd" Style="{StaticResource Secondary}" HeightRequest="44" />
         </Grid>
 
@@ -54,12 +54,12 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
         <VerticalStackLayout x:Name="Empty" Grid.Row="2" IsVisible="False" Padding="32,24" Spacing="8" VerticalOptions="Start">
-            <Image Source="scene_no_friends.png" HeightRequest="150" Aspect="AspectFit" />
+            <Image x:Name="EmptyArt" Source="scene_no_friends.png" HeightRequest="190" Aspect="AspectFit" />
             <Label Text="See where your friends are on the road" Style="{StaticResource Strong}" HorizontalTextAlignment="Center" />
             <Label Text="Add someone by the email they use for Komyut." Style="{StaticResource Small}" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
         <VerticalStackLayout x:Name="Failed" Grid.Row="2" IsVisible="False" Padding="32,24" Spacing="8" VerticalOptions="Start">
-            <Image Source="scene_offline.png" HeightRequest="150" Aspect="AspectFit" />
+            <Image Source="scene_offline.png" HeightRequest="180" Aspect="AspectFit" />
             <Label x:Name="FailedText" Style="{StaticResource Small}" HorizontalTextAlignment="Center" />
             <Button Text="Try again" Clicked="OnRetry" Style="{StaticResource Secondary}" HorizontalOptions="Center" />
         </VerticalStackLayout>

@@ -142,6 +142,9 @@ public class ApiClient
     public async Task<FriendList> AddFriendAsync(string email) => (await SendAsync<FriendList>(HttpMethod.Post, "/api/friends", new { email }))!;
     public async Task<FriendList> RemoveFriendAsync(long id) => (await SendAsync<FriendList>(HttpMethod.Delete, $"/api/friends/{id}"))!;
 
+    public async Task<List<DriverAccount>> DriversAsync() => await SendAsync<List<DriverAccount>>(HttpMethod.Get, "/api/admin/drivers") ?? [];
+    public async Task<DriverAccount> DecideAsync(long id, bool approved) => (await SendAsync<DriverAccount>(HttpMethod.Put, $"/api/admin/drivers/{id}", new { approved }))!;
+
     public async Task<Eta> EtaAsync(string plate, double lat, double lng) =>
         (await SendAsync<Eta>(HttpMethod.Get, FormattableString.Invariant($"/api/vehicles/{Uri.EscapeDataString(plate)}/eta?lat={lat}&lng={lng}")))!;
 

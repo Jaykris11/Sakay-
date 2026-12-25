@@ -39,12 +39,7 @@ public partial class App : Application
         try
         {
             Api.Forget();
-            if (Current.Windows[0].Page is HomePage home)
-            {
-                home.Shutdown();
-                // WinUI crashes if a WebView is removed while it is still starting (an expired session at launch does this)
-                await Task.WhenAny(home.MapSettled, Task.Delay(5000));
-            }
+            if (Current.Windows[0].Page is HomePage home) await home.ShutdownAsync();
             Show(new LoginPage(message));
         }
         finally { _signingOut = false; }

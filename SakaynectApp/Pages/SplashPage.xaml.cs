@@ -1,9 +1,6 @@
 namespace SakaynectApp.Pages;
 
-/// <summary>
-/// The native splash shows the same jeepney on the same blue, so this carries on from it: the jeepney pulls up,
-/// drives its route to the stop, and the name appears. About 1.2 s, while the saved session loads.
-/// </summary>
+/// <summary>Carries on from the native splash, which shows the same mascot on the same yellow. The saved session loads meanwhile.</summary>
 public partial class SplashPage : ContentPage
 {
     private bool _started;
@@ -16,20 +13,9 @@ public partial class SplashPage : ContentPage
         if (_started) return;
         _started = true;
         var restoring = App.Api.RestoreAsync();
-        await PlayAsync();
+        await Logo.PlayAsync();
         var signedIn = await restoring;
-        await Root.FadeToAsync(0, 140);
+        await Task.WhenAll(Logo.FadeToAsync(0, 150), Logo.ScaleToAsync(.92, 150, Easing.CubicIn));
         App.Show(signedIn ? new HomePage() : new LoginPage());
-    }
-
-    private async Task PlayAsync()
-    {
-        _ = Start.ScaleToAsync(1, 160, Easing.CubicOut);
-        await Jeep.TranslateToAsync(-71, 0, 260, Easing.CubicOut);
-        var bounce = new Animation(v => Jeep.TranslationY = -Math.Abs(Math.Sin(v)) * 5, 0, Math.PI * 3);
-        bounce.Commit(this, "bounce", length: 560);
-        await Task.WhenAll(Road.ScaleXToAsync(1, 560, Easing.CubicInOut), Jeep.TranslateToAsync(71, 0, 560, Easing.CubicInOut));
-        await Task.WhenAll(End.ScaleToAsync(1, 220, Easing.SpringOut), Word.FadeToAsync(1, 240), Jeep.TranslateToAsync(0, 0, 260, Easing.CubicInOut));
-        await Task.Delay(120);
     }
 }

@@ -8,28 +8,31 @@
 <style>
   @font-face { font-family: Barlow; font-weight: 600; src: url(Barlow-SemiBold.ttf); }
   @font-face { font-family: Barlow; font-weight: 700; src: url(Barlow-Bold.ttf); }
-  :root { --blue: #1733C9; --plum: #A3216B; --teal: #0B6E78; --ink: #0E1533; --yellow: #FFC61A; --grey: #8A94AD; }
-  html, body, #map { margin: 0; width: 100%; height: 100%; background: #E9EDF4; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  :root { --blue: #1733C9; --ink: #0E1533; --yellow: #FFC61A; }
+  html, body, #map { margin: 0; width: 100%; height: 100%; background: #EEF0F3; overflow: hidden; -webkit-tap-highlight-color: transparent; }
   body { font-family: Barlow, 'Segoe UI', Roboto, sans-serif; user-select: none; }
-  .leaflet-tile-pane { filter: saturate(.55) brightness(1.06) contrast(.95); }
+  .leaflet-tile-pane { filter: saturate(.3) brightness(1.09) contrast(.9); }
   .leaflet-control-attribution { font-size: 9px; background: rgba(255,255,255,.7) !important; }
 
   .m { position: absolute; transform: translate(-50%, -50%); cursor: pointer; }
-  /* vehicle: a windshield-shaped plate; the pointer shows direction of travel */
-  .v .plate { position: relative; width: 38px; height: 30px; border-radius: 9px; background: var(--c); border: 2.5px solid #fff;
-    box-shadow: 0 2px 5px rgba(14,21,51,.32); display: flex; align-items: center; justify-content: center; }
-  .v svg.art { width: 28px; height: 20px; }
-  .v .dir { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .6s; }
-  .v .dir::before { content: ''; position: absolute; left: -7px; top: -32px; border: 7px solid transparent; border-top: 0; border-bottom: 9px solid var(--c); }
-  .v.JEEPNEY { --c: var(--blue); } .v.TRICYCLE { --c: var(--plum); } .v.BUS { --c: var(--teal); }
-  .v.PARKED .plate { background: #fff; border-color: var(--c); color: var(--c); }
-  .v.PARKED .dir, .v.DELAYED .dir { display: none; }
-  .v.DELAYED { opacity: .6; } .v.DELAYED .plate { background: var(--grey); }
-  .v.sel .plate { transform: scale(1.22); border-color: var(--yellow); }
-  .v.dim { opacity: .4; }
-  .v .tag { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); background: var(--yellow); color: var(--ink);
-    font-weight: 700; font-size: 11px; line-height: 15px; padding: 0 6px; border-radius: 3px; white-space: nowrap; display: none; }
+  .m > * { animation: pop .42s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+  @keyframes pop { from { transform: scale(0); } }
+  /* a vehicle is one of 48 renders of its 3D model, picked by the direction it is heading; --s grows as you zoom in */
+  .v { width: var(--s); height: var(--s); }
+  .v .car { position: absolute; inset: 0; background-size: 1200% 400%; transition: opacity .3s, filter .3s; }
+  .JEEPNEY .car { background-image: url(map_jeepney.webp); } .TRICYCLE .car { background-image: url(map_tricycle.webp); } .BUS .car { background-image: url(map_bus.webp); }
+  .v.TRICYCLE .car, .v.TRICYCLE .spot { scale: .84; } .v.BUS .car, .v.BUS .spot { scale: 1.16; }
+  .v .spot { position: absolute; inset: 14%; border-radius: 50%; animation: none; opacity: 0; }
+  .v.sel .spot { opacity: 1; background: rgba(255,198,26,.42); box-shadow: 0 0 0 3px var(--yellow); animation: land .5s cubic-bezier(.3, 1.6, .5, 1); }
+  .v.sel .spot::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--yellow); animation: ring 1.9s ease-out infinite; }
+  @keyframes land { from { transform: scale(.2); } } @keyframes ring { to { transform: scale(1.75); opacity: 0; } }
+  .v .tag { display: none; position: absolute; left: 50%; bottom: calc(100% - 4px); translate: -50% 0; background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; line-height: 1;
+    padding: 8px 11px; border-radius: 12px; white-space: nowrap; box-shadow: 0 3px 12px rgba(14,21,51,.24); }
+  .v .tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 11px; height: 11px; margin-left: -5.5px; background: #fff; border-radius: 2px; transform: rotate(45deg); }
   .v.sel .tag { display: block; }
+  .v.DELAYED .car { filter: grayscale(1); opacity: .5; } .v.dim .car { opacity: .38; }
+  .v .p { display: none; position: absolute; right: 12%; top: 12%; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 11px/17px Barlow, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
+  .v.PARKED .p { display: block; }
 
   .f .face { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid var(--yellow); box-sizing: border-box;
     display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; box-shadow: 0 2px 5px rgba(14,21,51,.32); }
@@ -41,33 +44,33 @@
   .c.sel .area { background: rgba(23,51,201,.35); transform: scale(1.25); }
 
   .me b { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2B7BFF; border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 1px 5px rgba(14,21,51,.45); }
+  .me::before { content: ''; position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: rgba(43,123,255,.17); border: 1.5px solid rgba(43,123,255,.4); box-sizing: border-box; animation: breathe 2.8s ease-in-out infinite; }
+  .me b { position: relative; }
+  @keyframes breathe { 50% { transform: scale(1.18); opacity: .65; } }
+  .c .area { animation: breathe 2.4s ease-in-out infinite; }
+  .draw { stroke-dasharray: var(--len); animation: draw .9s cubic-bezier(.4, 0, .2, 1) backwards; } @keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
   .stop { width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 3px solid var(--blue); box-sizing: border-box; transform: translate(-50%,-50%); }
   .leaflet-tooltip { border: 0; border-radius: 4px; color: var(--ink); font: 600 11px Barlow, 'Segoe UI', sans-serif; box-shadow: 0 1px 4px rgba(14,21,51,.3); }
   #error { display: none; position: absolute; z-index: 900; left: 50%; top: 42%; transform: translateX(-50%); background: #fff; color: var(--ink); padding: 8px 12px; border-radius: 6px; font-weight: 600; font-size: 13px; }
-  @media (prefers-reduced-motion: reduce) { .v .dir { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div id="map"></div><div id="error">Map tiles can't load. Check your connection.</div>
 <script>
-const ART = {
-  JEEPNEY: '<path fill="currentColor" d="M1 4.500 2 2h17l1 2.500H1zM2 5h18l1.800 3.800H26c1 0 1.500.6 1.500 1.500V15H2z"/><path fill="var(--w)" d="M3.500 6.200h4v3h-4zM8.700 6.200h4v3h-4zM13.900 6.200h3.500v3h-3.500z"/>',
-  TRICYCLE: '<path fill="currentColor" d="M2 5.500C2 3 3.500 2 5 2h10c1.600 0 2.600 1 3 3.500zM3 6h14.500v9H3zM18 11l5-.8 1.300-3.400h-1.500V5.400H26L28 14h-1.700l-1-3.300L23 14h-5z"/><path fill="var(--w)" d="M4.800 7.300h4.700v3.200H4.800zM11 7.300h4.800v3.200H11z"/>',
-  BUS: '<path fill="currentColor" d="M3 1.500h21c1.300 0 2 .7 2.200 2L27 9v6H1V3.500c0-1.300.7-2 2-2z"/><path fill="var(--w)" d="M2.800 4h4.500v4H2.800zM8.500 4H13v4H8.500zM14.200 4h4.500v4h-4.500zM20.500 4h4.200l.6 4h-4.800z"/>'
-};
-const wheels = { JEEPNEY: [7, 22.5], TRICYCLE: [7, 18.5, 25.5], BUS: [7, 21.5] };
-function art(type) {
-  return `<svg class="art" viewBox="0 0 29 19">${ART[type] || ART.JEEPNEY}` +
-    (wheels[type] || wheels.JEEPNEY).map(x => `<circle cx="${x}" cy="15.500" r="2.600" fill="currentColor" stroke="var(--w)" stroke-width="1.300"/>`).join('') + '</svg>';
-}
 const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.600" fill="#fff"/><path fill="#fff" d="M5.500 20c0-4 2.800-6.500 6.500-6.500s6.500 2.500 6.500 6.500z"/></svg>';
 const LEVELS = { SMOOTH: '#1E9E5A', MODERATE: '#F2C200', HEAVY: '#F07C12', SEVERE: '#D42A2A', UNKNOWN: '#9AA3B8' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const map = L.map('map', { zoomControl: false, minZoom: 11, maxZoom: 18 }).setView([13.9470, 121.1560], 14);
+const map = L.map('map', { zoomControl: false, minZoom: 11, maxZoom: 19, zoomSnap: .5, zoomDelta: 1, wheelPxPerZoomLevel: 90, doubleClickZoom: 'center' }).setView([13.9470, 121.1560], 14);
 map.attributionControl.setPrefix(false);
+// the provider has no Lipa tiles past 17, so closer zooms enlarge those
 const tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-  { maxZoom: 18, attribution: 'Esri, OpenStreetMap contributors' }).addTo(map);
+  { maxZoom: 19, maxNativeZoom: 17, attribution: 'Esri, OpenStreetMap contributors' }).addTo(map);
+// vehicles grow with the map: small enough to read a whole city, big enough to recognise on your street
+const sizeAt = z => Math.round(Math.max(40, Math.min(124, 40 * Math.pow(1.21, z - 12))));
+const resize = () => document.getElementById('map').style.setProperty('--s', sizeAt(map.getZoom()) + 'px');
+map.on('zoomend', resize); resize();
 let tileErrors = 0;
 tiles.on('tileerror', () => { if (++tileErrors > 3) document.getElementById('error').style.display = 'block'; });
 tiles.on('tileload', () => { tileErrors = 0; document.getElementById('error').style.display = 'none'; });
@@ -102,6 +105,11 @@ function animate(now) {
   let busy = false;
   for (const k in marks) {
     const m = marks[k];
+    if (m.turn != null) {
+      const left = m.turn - m.angle, step = Math.abs(left) < 1 ? left : left * .14;
+      m.angle += step; face(m);
+      if (step === left) m.turn = null; else busy = true;
+    }
     if (!m.to) continue;
     const p = Math.min(1, (now - m.t0) / m.dur);
     const at = [m.from[0] + (m.to[0] - m.from[0]) * p, m.from[1] + (m.to[1] - m.from[1]) * p];
@@ -110,6 +118,11 @@ function animate(now) {
     if (p < 1) busy = true; else m.to = null;
   }
   if (busy) raf = requestAnimationFrame(animate);
+}
+const FACES = 48;
+function face(m) {
+  const i = ((Math.round(m.angle / 360 * FACES) % FACES) + FACES) % FACES;
+  if (i !== m.face) { m.face = i; m.el.querySelector('.car').style.backgroundPosition = `${i % 12 / 11 * 100}% ${Math.floor(i / 12) / 3 * 100}%`; }
 }
 function center(at, smooth, zoom) {
   const z = zoom || map.getZoom(), p = map.project(at, z).add([0, bottomPad / 2]);
@@ -156,13 +169,13 @@ const redress = () => Object.keys(marks).forEach(dress);
 
 function vehicles(list, gone) {
   for (const v of list || []) {
-    const key = 'v:' + v.plate, white = v.status === 'PARKED';
-    const m = put(key, v.lat, v.lng, `v ${v.type} ${v.status}`,
-      `${v.heading == null ? '' : '<div class="dir"></div>'}<div class="plate" style="color:${white ? '' : '#fff'};--w:${white ? '#fff' : 'var(--c)'}">${art(v.type)}</div><div class="tag">${esc(v.plate)}</div>`, 300);
+    const key = 'v:' + v.plate, isNew = !marks[key];
+    const m = put(key, v.lat, v.lng, `v ${v.type} ${v.status}`, `<div class="spot"></div><div class="car"></div><div class="p">P</div><div class="tag">${esc(v.plate)}</div>`, 300);
     m.v = v;
     dress(key);
-    const dir = m.el.querySelector('.dir');
-    if (dir) { const cur = m.angle ?? v.heading; m.angle = cur + ((v.heading - cur + 540) % 360 - 180); dir.style.transform = `rotate(${m.angle}deg)`; }
+    // turn through the shorter side; a vehicle that has not moved yet faces east
+    if (isNew) { m.angle = v.heading ?? 90; face(m); }
+    else if (v.heading != null) { m.turn = m.angle + ((v.heading - m.angle) % 360 + 540) % 360 - 180; if (!raf) raf = requestAnimationFrame(animate); }
   }
   for (const p of gone || []) drop('v:' + p);
 }
@@ -194,16 +207,20 @@ function me(lat, lng, accuracy) {
 }
 function locate() { if (marks.me) { follow = null; center(marks.me.marker.getLatLng(), true, Math.max(15, map.getZoom())); } }
 function select(key) { selected = key || null; redress(); if (key && marks[key]) center(marks[key].marker.getLatLng(), true); }
-function followKey(key) { follow = key || null; if (key && marks[key]) center(marks[key].marker.getLatLng(), true, Math.max(16, map.getZoom())); }
+function followKey(key) { follow = key || null; if (key && marks[key]) center(marks[key].marker.getLatLng(), true, Math.max(17, map.getZoom())); }
 function setFilter(type, route) { filter = type; routeFilter = route; redress(); }
 function setPad(px) { bottomPad = px; }
-function zoom(d) { map.setZoom(map.getZoom() + d); }
+function zoom(d) { map.setZoom(Math.round(map.getZoom()) + d); }
 
 function route(r) {
   routeLayer.clearLayers();
   if (!r) return;
   L.polyline(r.path, { pane: 'route', color: '#fff', weight: 9, interactive: false }).addTo(routeLayer);
-  L.polyline(r.path, { pane: 'route', color: '#1733C9', weight: 5, interactive: false }).addTo(routeLayer);
+  const line = L.polyline(r.path, { pane: 'route', color: '#1733C9', weight: 5.5, interactive: false }).addTo(routeLayer).getElement();
+  if (line) {   // the route draws itself once, then becomes a plain line so zooming stays correct
+    line.style.setProperty('--len', line.getTotalLength()); line.classList.add('draw');
+    setTimeout(() => line.classList.remove('draw'), 950);
+  }
   (r.stops || []).forEach(s => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', html: '<div class="stop"></div>', iconSize: [0, 0] }), keyboard: false })
     .bindTooltip(esc(s.name), { direction: 'top', offset: [0, -8] }).addTo(routeLayer));
 }

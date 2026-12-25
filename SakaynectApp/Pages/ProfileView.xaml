@@ -6,19 +6,36 @@
              BackgroundColor="White">
     <ScrollView>
         <VerticalStackLayout Padding="16,16,16,32" Spacing="18" MaximumWidthRequest="640">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <Border WidthRequest="60" HeightRequest="60" StrokeThickness="0" StrokeShape="Ellipse" BackgroundColor="{StaticResource Blue}">
-                    <Label x:Name="Initials" FontFamily="Bold" FontSize="21" TextColor="White" HorizontalOptions="Center" VerticalOptions="Center" />
-                </Border>
-                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                    <Label x:Name="NameText" Style="{StaticResource Title}" FontSize="24" LineBreakMode="TailTruncation" SemanticProperties.HeadingLevel="Level1" />
-                    <Label x:Name="EmailText" Style="{StaticResource Small}" LineBreakMode="TailTruncation" />
-                    <Label x:Name="RoleText" Style="{StaticResource Small}" />
-                </VerticalStackLayout>
-            </Grid>
+            <Border BackgroundColor="{StaticResource Yellow}" StrokeThickness="0" StrokeShape="RoundRectangle 26">
+                <Grid HeightRequest="132">
+                    <Ellipse Fill="{StaticResource YellowDeep}" WidthRequest="190" HeightRequest="190" HorizontalOptions="End" VerticalOptions="Start" TranslationX="46" TranslationY="-22" />
+                    <c:Jepoy x:Name="Mascot" WidthRequest="140" HeightRequest="120" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,8,-8" />
+                    <VerticalStackLayout VerticalOptions="Center" Margin="20,0,150,0">
+                        <Label x:Name="NameText" FontFamily="Display" FontSize="22" MaxLines="2" LineBreakMode="TailTruncation" SemanticProperties.HeadingLevel="Level1" />
+                        <Label x:Name="EmailText" FontSize="14" LineBreakMode="TailTruncation" />
+                        <Label x:Name="RoleText" FontFamily="SemiBold" FontSize="14" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- administrators only; the server checks again -->
+            <Border x:Name="RequestsRow" IsVisible="False" StrokeShape="RoundRectangle 20" Stroke="{StaticResource Line}" StrokeThickness="1.5" Padding="16,12">
+                <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRequests" /></Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                    <Image Source="ic_badge.png" WidthRequest="28" HeightRequest="28" />
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label Text="Driver requests" Style="{StaticResource Strong}" />
+                        <Label x:Name="RequestsText" Text="Approve or decline drivers" Style="{StaticResource Small}" />
+                    </VerticalStackLayout>
+                    <Border x:Name="RequestsBadge" Grid.Column="2" IsVisible="False" BackgroundColor="#E8442E" StrokeThickness="0" StrokeShape="RoundRectangle 13" MinimumWidthRequest="26" HeightRequest="26" Padding="8,0" VerticalOptions="Center">
+                        <Label x:Name="RequestsCount" TextColor="White" FontFamily="Bold" FontSize="14" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Image Grid.Column="3" Source="ic_next.png" WidthRequest="20" HeightRequest="20" />
+                </Grid>
+            </Border>
 
             <Grid x:Name="VehicleBox" ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <Image x:Name="VehicleArt" WidthRequest="96" HeightRequest="58" VerticalOptions="Center" />
+                <Image x:Name="VehicleArt" WidthRequest="124" HeightRequest="75" VerticalOptions="Center" />
                 <VerticalStackLayout Grid.Column="1" Spacing="5" VerticalOptions="Center">
                     <Label x:Name="VehicleText" Style="{StaticResource Strong}" />
                     <c:RouteSign x:Name="VehicleRoute" />
